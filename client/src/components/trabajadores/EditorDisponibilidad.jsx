@@ -7,35 +7,37 @@ import {
 } from '../../services/personalServicio.js';
 import { periodoMesActual, textoFechasBloque } from './ayudas.js';
 
-// Valores por defecto: solo fechas
-function bloqueNuevo() { 
+//valores fechas predeterminadas...
+function  bloqueNuevo() { 
   const mes = periodoMesActual();
   return { fecha_inicio: mes.inicio, fecha_termino: mes.termino }; 
 }
 
-// Validación simplificada sin horas
+//Validacion fechas correctas...
 function validar(bloque) {
   if (!bloque.fecha_inicio || !bloque.fecha_termino) return 'Indica la fecha de inicio y de término';
   if (bloque.fecha_inicio > bloque.fecha_termino) return 'La fecha de término debe ser posterior a la de inicio';
   return null;
 }
 
+// componente funcional
 export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onGuardado }) {
-  const [bloque, setBloque] = useState(bloqueNuevo);
+  // declaracion de estado state Hooks
+  const [bloque, setBloque] = useState(bloqueNuevo);// tipo date...
   const [mensaje, setMensaje] = useState(null); 
   const [guardando, setGuardando] = useState(false);
   const [bloqueAEliminar, setBloqueAEliminar] = useState(null); 
 
-  // Declaramos esta función cada vez que el usuario cambia un valor
+  //Manejador de eventos genericos...
   function cambiar(e) {
     setBloque({ ...bloque, [e.target.name]: e.target.value }); 
     setMensaje(null);
   }
 
-  // Guardar (Crear o Actualizar)
+  //declaramos un componente funciona asincronico...
   async function guardar(e) {
-    e.preventDefault(); 
-    const error = validar(bloque); 
+    e.preventDefault(); // preveemos que se actualize el formulario 
+    const error = validar(bloque); // validamos el bloque...
     if (error) return setMensaje({ tipo: 'error', texto: error });
 
     setGuardando(true); 
@@ -56,7 +58,7 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
     }
   }
 
-  // Prepara el formulario para editar
+  //declaramos un componente funcional para editar bloque...
   function editarBloque(b) {
     setBloque({ ...b });
     setMensaje(null);
@@ -110,15 +112,17 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
     <div className="formulario"> 
       <h4 className="subtitulo">Disponibilidad registrada</h4>
       
-      {disponibilidad.length === 0 ? ( 
+      {disponibilidad.length === 0 ? ( // si no hay disponibilidades...
         <p className="texto-tenue">Aún no tiene fechas registradas.</p>
       ) : ( 
         <ul className="lista-bloques"> 
           {disponibilidad.map((b) => (
+            // listamos las fechas de disponibilidad...
             <li 
               key={b.nro_bloque ? b.nro_bloque : b.fecha_inicio}
               style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}
             >
+              {/* Esta parte es para mostrar por pantalla las fechas*/}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 <span className="bloque-fechas">
                   <CalendarRange size={15} /> {textoFechasBloque(b)}
@@ -126,15 +130,20 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
               </div>
               
               <div style={{ display: 'flex', gap: '12px' }}>
+
+                {/* boton para actualizar...*/}
                 <button 
-                  type="button" 
-                  className="chip-quitar" 
-                  onClick={() => editarBloque(b)} 
-                  title="Editar fechas"
+                  type="button" // tipo boton
+                  className="chip-quitar" // su clase 
+                  onClick={() => editarBloque(b)}  // la acción 
+                  title="Editar fechas" // titulo
                   disabled={guardando || bloqueAEliminar !== null}
                 >
                   <Pencil size={15} style={{ color: 'var(--primario)' }} />
                 </button>
+
+
+                {/* boton para eliminar... */}
                 <button 
                   type="button" 
                   className="chip-quitar" 
@@ -144,11 +153,14 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
                 >
                   <Trash2 size={15} style={{ color: 'var(--alerta)' }} />
                 </button>
+
+
               </div>
             </li>
           ))}
         </ul>
       )}
+
 
       <form className="nuevo-bloque" onSubmit={guardar} noValidate>
         <h4 className="subtitulo">{bloque.nro_bloque ? 'Editar fechas' : 'Agregar fechas'}</h4>
@@ -157,6 +169,8 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
         {mensaje && (
           <div className={`mensaje mensaje-${mensaje.tipo}`}>
             <p style={{ margin: 0 }}>{mensaje.texto}</p>
+            
+            {/* Bloque confimacion de eleiminar */}
             {bloqueAEliminar && (
               <div className="acciones" style={{ display: 'flex', gap: '12px', marginTop: '12px', justifyContent: 'flex-start' }}>
                 <button 
@@ -168,14 +182,17 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
                     backgroundColor: 'var(--alerta, #dc2626)', 
                     color: '#ffffff', 
                     borderColor: 'var(--alerta, #dc2626)',
-                    padding: '8px 16px',
-                    borderRadius: '4px',
+                    padding: '8px 16px', // espacio entre los contenidos
+                    borderRadius: '4px',// bordes
                     cursor: 'pointer',
-                    fontWeight: 'bold'
+                    fontWeight: 'bold' // grosor de la letra
                   }}
                 >
+
                   {guardando ? 'Eliminando...' : 'Eliminar'}
                 </button>
+
+                  {/*boton cancelar eliminación*/}
                 <button 
                   type="button" 
                   className="boton" 
@@ -189,18 +206,21 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
           </div>
         )}
 
+         {/* input de dia inicio*/}
         <div className="fila-doble">
           <div className="campo">
             <label htmlFor="bloque-fecha-inicio">Disponible desde</label>
             <input 
-              id="bloque-fecha-inicio" 
-              type="date" 
-              name="fecha_inicio" 
-              value={bloque.fecha_inicio} 
-              onChange={cambiar} 
+              id="bloque-fecha-inicio" // id
+              type="date"  // tipo
+              name="fecha_inicio" // nombre
+              value={bloque.fecha_inicio}  // evaluado
+              onChange={cambiar} // funcion
               disabled={bloqueAEliminar !== null || guardando} 
             />
           </div>
+
+          {/*input dia ultimo*/}
           <div className="campo">
             <label htmlFor="bloque-fecha-termino">Disponible hasta</label>
             <input
@@ -214,6 +234,7 @@ export default function EditorDisponibilidad({ idTrabajador, disponibilidad, onG
             />
           </div>
         </div>
+
 
         <div className="acciones" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
           {bloque.nro_bloque && (
