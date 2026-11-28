@@ -6,18 +6,21 @@ import { useState } from 'react';
  * Al modificar, los campos arrancan vacíos: lo que se deja vacío no se cambia.
  * rolInicial: null -> empieza en "crear"; un rol -> empieza modificándolo.
  */
+// definicmos un componenete funcional...
 export default function FormularioRol({ roles, rolInicial, onGuardar, onCancelar }) {
-  const [idElegido, setIdElegido] = useState(rolInicial ? String(rolInicial.id_rol) : ''); // '' = crear un rol nuevo
-  const [nombre, setNombre] = useState(''); // siempre arranca vacío
-  const [comision, setComision] = useState(''); // siempre arranca vacía
-  const [error, setError] = useState(''); // mensaje de error para mostrar al usuario
-  const [exito, setExito] = useState(''); // mensaje de éxito
-  const [guardando, setGuardando] = useState(false); // indica si se está guardando
+  //declaracion de estado state Hooks
+  const [idElegido, setIdElegido] = useState(rolInicial ? String(rolInicial.id_rol) : '');
+  const [nombre, setNombre] = useState('');
+  const [comision, setComision] = useState('');
+  const [error, setError] = useState('');
+  const [exito, setExito] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
+  // unas constantes...
   const rolElegido = roles.find((r) => String(r.id_rol) === idElegido) ?? null;
   const editando = Boolean(rolElegido);
 
-  // Al cambiar el selector, los campos quedan vacíos
+  //Actualizar, todo queda vacio
   function elegir(e) {
     setIdElegido(e.target.value);
     setNombre('');
@@ -79,29 +82,37 @@ export default function FormularioRol({ roles, rolInicial, onGuardar, onCancelar
       {error && <div className="mensaje mensaje-error">{error}</div>}
       {exito && <div className="mensaje mensaje-exito">{exito}</div>}
 
+      {/*Opción para crear rol o actualizar...*/}
       <div className="campo">
-        <label htmlFor="rol-elegido">Rol</label>
+        <label htmlFor="rol-elegido">Rol</label>{/*Texto descriptivo, que acompaña el formulario*/} 
         <select id="rol-elegido" value={idElegido} onChange={elegir} disabled={guardando}>
+
+          {/*Cuando preciona crear rol*/}
           <option value="">Crear un rol nuevo</option>
           {roles.map((rol) => (
             <option key={rol.id_rol} value={rol.id_rol}>
               {rol.nombre}
             </option>
+
+
           ))}
         </select>
       </div>
 
+        {/*poner nombre rol*/}
       <div className="campo">
-        <label htmlFor="rol-nombre">Nombre del rol</label>
+        <label htmlFor="rol-nombre">Nombre del rol</label> {/* etiqueta de control de usuario*/}
         <input
-          id="rol-nombre"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          placeholder={editando ? 'Actualizar nombre' : 'Ej: Camarógrafo'}
+          id="rol-nombre" // identificador
+          value={nombre} // lo que va a meter el usuario
+          onChange={(e) => setNombre(e.target.value)} // guardamos el input del usuario
+          placeholder={editando ? 'Actualizar nombre' : 'Ej: Camarógrafo'} // mostramos ayuda
           autoFocus
         />
       </div>
 
+
+          {/*poner comision rol*/}
       <div className="campo">
         <label htmlFor="rol-comision">Comisión (%) · número par, máximo 20</label>
         <input
@@ -109,17 +120,20 @@ export default function FormularioRol({ roles, rolInicial, onGuardar, onCancelar
           type="number"
           min="0"
           max="20"
-          step="2"
+          step="2" // flechas de subir y bajar en 2 por 2
           value={comision}
           onChange={(e) => setComision(e.target.value)}
           placeholder={editando ? 'Actualizar comisión' : 'Opcional, ej: 10'}
         />
       </div>
 
+        {/*boton cancelar*/}
       <div className="acciones" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
         <button type="button" className="boton boton-secundario" onClick={onCancelar}>
           Cerrar
         </button>
+
+          {/*boton actualizar o crear...*/}
         <button type="submit" className="boton boton-principal" disabled={guardando}>
           {guardando ? 'Guardando…' : editando ? 'Actualizar' : 'Crear rol'}
         </button>
