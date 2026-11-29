@@ -47,7 +47,7 @@
   border-bottom: 1px solid #f1f5f9;
   padding: 0 1.5rem;
   background-color: #ffffff;
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .inv-tab {
