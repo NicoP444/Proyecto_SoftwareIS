@@ -1,6 +1,6 @@
 /* Estilos exclusivos de MarcarEventoRealizado, BotonMarcarRealizado y EventosPendientesCierre (RF-P7-01) */
 
-/* ---------- Página MarcarEventoRealizado ---------- */
+/* ---------- PÃ¡gina MarcarEventoRealizado ---------- */
 .mev-btn-volver {
   display: inline-flex;
   align-items: center;
@@ -195,8 +195,9 @@
 }
 
 /* ---------- EventosPendientesCierre (Tarjeta en Home) ---------- */
+/* Sin margen extra arriba: todos los paneles del inicio quedan separados por los mismos 20px */
 .mev-home-panel {
-  margin-top: 1.5rem;
+  margin-top: 0;
 }
 
 .mev-home-cargando {
