@@ -6,6 +6,7 @@ import {
   reservarKit,
   quitarKit,
 } from "../../services/kitEvento.service.js";
+import ChipConfirmar from "./ChipConfirmar";
 
 const NIVELES = {
   BASICO: "Básico",
@@ -13,14 +14,14 @@ const NIVELES = {
   ALTA_GAMA: "Alta gama",
 };
 
-// Igual que en el personal: color por estado y si se puede asignar (mismas reglas del back)
-//  - Disponible: se asigna sin avisos.
-//  - En terreno: se permite, pero el back avisa que aún no registra su retorno.
-//  - Ocupado o incompleto: el back lo rechaza, así que se muestra bloqueado.
 // Prisma entrega el Decimal como texto ("15.00"): se muestra como "15" o "12,5"
 const formatoRecargo = (valor) =>
   Number(valor ?? 0).toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
+// Igual que en el personal: color por estado y si se puede asignar (mismas reglas del back)
+//  - Disponible: se asigna sin avisos.
+//  - En terreno: se permite, pero el back avisa que aún no registra su retorno.
+//  - Ocupado o incompleto: el back lo rechaza, así que se muestra bloqueado.
 const ESTADOS = {
   DISPONIBLE: { texto: "Disponible", color: "var(--verde)", orden: 0 },
   EN_TERRENO: { texto: "En terreno", color: "var(--naranjo)", orden: 1 },
@@ -150,24 +151,12 @@ export default function PanelKits({ evento, puedeEditar, onCambio }) {
         <div className="lista-roles">
           {kits.map((k) =>
             confirmando === k.id_reserva ? (
-              // Confirmación en la misma fila (como en Clientes), en vez de la ventana del navegador
-              <span key={k.id_reserva} className="chip-confirmar">
-                ¿Quitar {k.kit.nombre}?
-                <button
-                  type="button"
-                  className="boton boton-peligro"
-                  onClick={() => quitar(k)}
-                >
-                  Quitar
-                </button>
-                <button
-                  type="button"
-                  className="boton boton-secundario"
-                  onClick={() => setConfirmando(null)}
-                >
-                  Cancelar
-                </button>
-              </span>
+              <ChipConfirmar
+                key={k.id_reserva}
+                pregunta={`¿Quitar ${k.kit.nombre}?`}
+                onQuitar={() => quitar(k)}
+                onCancelar={() => setConfirmando(null)}
+              />
             ) : (
               <span key={k.id_reserva} className="chip-rol">
                 {k.kit.nombre} · {NIVELES[k.kit.nivel] ?? k.kit.nivel} ·

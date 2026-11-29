@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { UserPlus, X } from "lucide-react";
 import BuscadorPersonal from "./BuscadorPersonal";
 import ResumenComisiones from "./ResumenComisiones";
+import ChipConfirmar from "./ChipConfirmar";
 import {
   listarAsignaciones,
   quitarAsignacion,
@@ -90,24 +91,12 @@ export default function PanelPersonal({ evento, puedeEditar, onCambio }) {
         <div className="lista-roles">
           {asignaciones.map((a) =>
             confirmando === a.id_asignacion ? (
-              // Confirmación en la misma fila (como en Clientes), en vez de la ventana del navegador
-              <span key={a.id_asignacion} className="chip-confirmar">
-                ¿Quitar a {a.trabajador.nombre}?
-                <button
-                  type="button"
-                  className="boton boton-peligro"
-                  onClick={() => quitar(a)}
-                >
-                  Quitar
-                </button>
-                <button
-                  type="button"
-                  className="boton boton-secundario"
-                  onClick={() => setConfirmando(null)}
-                >
-                  Cancelar
-                </button>
-              </span>
+              <ChipConfirmar
+                key={a.id_asignacion}
+                pregunta={`¿Quitar a ${a.trabajador.nombre}?`}
+                onQuitar={() => quitar(a)}
+                onCancelar={() => setConfirmando(null)}
+              />
             ) : (
               <span key={a.id_asignacion} className="chip-rol">
                 {a.trabajador.nombre} · {a.rol.nombre}
