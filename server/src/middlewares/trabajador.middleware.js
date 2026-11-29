@@ -73,5 +73,6 @@ export const validarCrearTrabajador = [
 export const validarActualizarTrabajador = [
   validarId, 
   validarBody,
-  limpiarYValidarActualizar
+  limpiarYValidarActualizar,
+  verificarDuplicados
 ];

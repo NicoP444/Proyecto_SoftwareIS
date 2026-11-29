@@ -3,10 +3,7 @@ import { NotFoundError } from '../utils/errores.js';
 
 const suma = (r, campo) => r._sum[campo] ?? 0;
 
-// RF-P7-09: pagos del cliente + aportes cumplidos − remuneraciones − gastos − pérdidas de inventario.
-// `db` puede ser prisma o una transacción (tx). Las consultas van en serie a propósito.
-// RF-P7-09: precio acordado + aportes cumplidos − remuneraciones − gastos − pérdidas de inventario.
-// `db` puede ser prisma o una transacción (tx). Las consultas van en serie a propósito.
+
 export const calcularRentabilidad = async (id_evento, db = prisma) => {
   const evento = await db.evento.findUnique({ where: { id_evento }, select: { precio_acordado: true } });
   const pagos = await db.pagoCliente.aggregate({ _sum: { monto: true }, where: { id_evento } });

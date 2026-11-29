@@ -2,19 +2,18 @@ import prisma from '../config/prisma.js';
 import { ValidationError, NotFoundError } from '../utils/errores.js';
 import { TOPE_PORCENTAJE } from '../schemas/remuneracion.schemas.js';
 
-// Estados en los que se pueden definir porcentajes: "después de realizada la transmisión
-// y antes de cerrar la jornada". Si el equipo decide permitirlos antes, agrega 'CONFIRMADO'.
+
 const ESTADOS_EDITABLES = ['REALIZADO'];
 
 // Los porcentajes se comparan en centésimas (12.5% -> 1250) para evitar errores de decimales
 const aCentesimas = (valor) => Math.round(Number(valor ?? 0) * 100);
 const aNumero = (valor) => (valor === null || valor === undefined ? null : Number(valor));
 
-// RF-P7-07: monto = porcentaje × precio, redondeado al peso (medio peso sube), con aritmética entera
+
 export const calcularMonto = (porcentaje, precio) =>
   Math.floor((aCentesimas(porcentaje) * precio + 5000) / 10000);
 
-// ---------- Panel del evento: porcentaje y monto de cada trabajador + lo que queda para la empresa ----------
+
 export const listarPorEvento = async (id_evento) => {
   const evento = await prisma.evento.findUnique({ where: { id_evento } });
   if(!evento) throw new NotFoundError('El evento no existe');
@@ -57,7 +56,7 @@ export const listarPorEvento = async (id_evento) => {
   };
 };
 
-// ---------- RF-P7-05 + RF-P7-07: definir el porcentaje de un trabajador y calcular su remuneración ----------
+
 export const definirPorcentaje = async (id_asignacion, { id_dueno, porcentaje, motivo }) => {
   return prisma.$transaction(async (tx) => {
     const asignacion = await tx.asignacionPersonal.findUnique({
@@ -103,7 +102,7 @@ export const definirPorcentaje = async (id_asignacion, { id_dueno, porcentaje, m
         data: { porcentaje, remuneracion },
       });
 
-      // RF-T-06: historial de cambios de montos
+      
       const base = { tabla_afectada: 'asignacion_personal', motivo, id_dueno, id_evento: evento.id_evento };
       const filas = [];
       if(porcentajeAnterior !== porcentaje){
@@ -139,7 +138,7 @@ export const definirPorcentaje = async (id_asignacion, { id_dueno, porcentaje, m
   });
 };
 
-// ---------- RF-P7-07: recalcular las remuneraciones cuando cambia el PRECIO del evento ----------
+
 const ejecutarRecalculo = async (tx, id_evento, id_dueno) => {
   // Bloquea el evento para no cruzarse con un cambio de porcentaje simultáneo
   await tx.$queryRaw`SELECT id_evento FROM evento WHERE id_evento = ${id_evento} FOR UPDATE`;
