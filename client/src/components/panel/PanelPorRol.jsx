@@ -64,6 +64,12 @@ function Panel({ titulo, enlace, ruta, children }) {
   );
 }
 
+// "Kit Móvil 01, Kit Estudio 04" o "sin kits asignados"
+const nombresKits = (e) =>
+  e.reservas_kit?.length > 0
+    ? e.reservas_kit.map((r) => r.kit.nombre).join(", ")
+    : "sin kits asignados";
+
 function ListaEventos({ eventos, conKits = false }) {
   if (eventos.length === 0)
     return <Vacio texto="No hay transmisiones próximas" />;
@@ -73,16 +79,11 @@ function ListaEventos({ eventos, conKits = false }) {
         <div key={e.id_evento} className="fila-panel">
           <div>
             <strong>{e.tipo}</strong>
-            <small>
+            <small title={`${e.cliente?.nombre ?? ""} · ${e.direccion}`}>
               {e.cliente?.nombre} · {e.direccion}
             </small>
             {conKits && (
-              <small>
-                Kits:{" "}
-                {e.reservas_kit?.length > 0
-                  ? e.reservas_kit.map((r) => r.kit.nombre).join(", ")
-                  : "sin kits asignados"}
-              </small>
+              <small title={nombresKits(e)}>Kits: {nombresKits(e)}</small>
             )}
           </div>
           <div className="fila-panel-der">
