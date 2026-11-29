@@ -10,10 +10,6 @@ function textoPorcentaje(rol) {
   return `${Number(rol.porcentaje_referencial)}%`;
 }
 
-/**
- * Roles del trabajador: se pueden asignar y quitar.
- * Muestra el porcentaje referencial de cada rol.
- */
 export default function RolesTrabajador({ trabajador, roles, onCambio }) {
   // estados (hooks)
   const [rolElegido, setRolElegido] = useState(''); // rol elegido en el select
@@ -24,10 +20,12 @@ export default function RolesTrabajador({ trabajador, roles, onCambio }) {
   const asignados = rolesDe(trabajador); // roles que ya tiene el trabajador
   const idsAsignados = asignados.map((r) => r.id_rol);
   // roles que aún no tiene (solo activos, porque el backend rechaza los inactivos)
+  // se pasa a mayúscula porque el back puede mandar el estado en minúscula ('activo')
   const sinAsignar = roles.filter(
-    (r) => !idsAsignados.includes(r.id_rol) && (r.estado ?? 'ACTIVO') === 'ACTIVO'
+    (r) => !idsAsignados.includes(r.id_rol) && String(r.estado ?? 'ACTIVO').toUpperCase() === 'ACTIVO'
   );
-  const trabajadorActivo = trabajador.estado === 'ACTIVO';
+  // el back manda el estado del trabajador en minúscula ('activo'), por eso se pasa a mayúscula
+  const trabajadorActivo = String(trabajador.estado ?? '').toUpperCase() === 'ACTIVO';
 
   // rol seleccionado en el select, para mostrar su porcentaje antes de asignarlo
   const rolSeleccionado = sinAsignar.find((r) => r.id_rol === Number(rolElegido));
@@ -194,7 +192,7 @@ export default function RolesTrabajador({ trabajador, roles, onCambio }) {
                 className="boton boton-principal boton-peligro"
                 onClick={confirmarQuitar}
                 disabled={trabajando}
-                autoFocus // accion rapida, puede apretar enter o espacio 
+                autoFocus // accion rapida, puede apretar enter o espacio
               >
                 {trabajando ? 'Quitando…' : 'Quitar'}
               </button>

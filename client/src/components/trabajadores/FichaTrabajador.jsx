@@ -6,10 +6,7 @@ import RolesTrabajador from './RolesTrabajador';
 import FormularioTrabajador from './FormularioTrabajador';
 import { bloqueVigente, iniciales, nombreCompleto, rolesDe, textoEstado, textoFechasBloque } from './ayudas.js';
 
-/**
- * Ficha completa del trabajador: todo visible y editable de inmediato.
- * Clic 1: abrir la ficha · Clic 2: guardar.
- */
+
 export default function FichaTrabajador({ trabajador, roles, onCambio, onCrearRol, onEditarRol }) {
   // estados (hooks)
   const [disponibilidad, setDisponibilidad] = useState([]); // bloques de fechas del trabajador
