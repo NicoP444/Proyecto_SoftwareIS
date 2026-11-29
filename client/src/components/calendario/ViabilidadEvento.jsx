@@ -4,8 +4,7 @@ import {
   verViabilidad,
   guardarGastosEstimados,
 } from "../../services/viabilidad.service.js";
-
-const plata = (n) => "$" + Number(n).toLocaleString("es-CL");
+import { plata } from "./ayudas.js";
 
 /**
  * RF-P1-06: resultado estimado del evento (precio + aportes - remuneraciones - gastos).

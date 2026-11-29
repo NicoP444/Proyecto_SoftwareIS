@@ -1,6 +1,5 @@
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
-
-const plata = (n) => "$" + Number(n).toLocaleString("es-CL");
+import { plata } from "./ayudas.js";
 
 // Cómo se ve cada nivel que calcula el back (utils/comisionEvento.js)
 const NIVELES = {
