@@ -1,7 +1,7 @@
 /* Estilos exclusivos de AlertasKitsSinRetorno (RF-P6-05) */
 
-.akr-panel {
-  margin-top: 1.5rem;
+.panel.akr-panel { 
+  min-height: 0;
 }
 
 .akr-cabecera {

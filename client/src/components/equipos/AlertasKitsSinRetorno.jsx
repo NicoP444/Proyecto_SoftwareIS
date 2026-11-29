@@ -18,7 +18,7 @@ export default function AlertasKitsSinRetorno() {
   }, []);
 
   return (
-    <section className="panel">
+    <section className="panel akr-panel">
       <div className="panel-head akr-cabecera">
         <h3>Alertas de kits sin retorno (&gt; 24h)</h3>
         {esJefe && (
@@ -44,9 +44,7 @@ export default function AlertasKitsSinRetorno() {
       {cargandoAlertas ? (
         <div className="akr-cargando">Buscando alertas...</div>
       ) : alertasKits.length === 0 ? (
-        <div className="estado-vacio">
-          <p>No hay alertas registradas</p>
-        </div>
+        <div className="empty">No hay alertas registradas</div>
       ) : (
         <div className="akr-lista">
           {alertasKits.map((alerta) => (
