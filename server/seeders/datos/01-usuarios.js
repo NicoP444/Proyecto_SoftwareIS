@@ -1,21 +1,15 @@
 // ============================================================================
-//  1. USUARIOS (contraseña de todos: 123456)
-//  Se crean o se reinician (contraseña, estado, intentos y bloqueo) en cada seed:todo.
+//  1. USUARIOS: exactamente UNO por rol (contraseña de los tres: 123456).
+//  Cualquier otra cuenta de Dueño, Contador o Jefe técnico se borra junto
+//  con sus sesiones, para que "Administrar usuarios" muestre solo estas tres.
 // ============================================================================
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/base.js';
 
 export const USUARIOS = {
-  dueno: { nombre: 'Administrador Demo', correo: 'admin@demo.com' },
-  contador: { nombre: 'Camila Contador', correo: 'contador@sixseven.cl' },
-  jefe: { nombre: 'Javier Jefe Técnico', correo: 'jefe@sixseven.cl' },
-};
-
-// Usuarios solo para probar el inicio de sesión (son contadores)
-export const USUARIOS_LOGIN = {
-  bloqueado: { nombre: 'Carla Bloqueada', correo: 'bloqueado@sixseven.cl' }, // bloqueado por una semana
-  inactivo: { nombre: 'Iván Inactivo', correo: 'inactivo@sixseven.cl' }, // cuenta INACTIVA
-  intentos: { nombre: 'Ignacio Intentos', correo: 'intentos@sixseven.cl' }, // para equivocarse 5 veces y ver el bloqueo
+  dueno: { nombre: 'Rodrigo Saavedra', correo: 'admin@demo.com' },
+  contador: { nombre: 'Camila Contreras', correo: 'contador@sixseven.cl' },
+  jefe: { nombre: 'Javier Jara', correo: 'jefe@sixseven.cl' },
 };
 
 export default async function sembrarUsuarios(ctx) {
@@ -24,31 +18,33 @@ export default async function sembrarUsuarios(ctx) {
 
   ctx.dueno = await prisma.dueno.upsert({
     where: { correo: USUARIOS.dueno.correo },
-    update: { ...limpio, margen_traslado_min: 60 },
+    update: { ...limpio, nombre: USUARIOS.dueno.nombre, margen_traslado_min: 60 },
     create: { ...USUARIOS.dueno, ...limpio, margen_traslado_min: 60 },
   });
   ctx.contador = await prisma.contador.upsert({
     where: { correo: USUARIOS.contador.correo },
-    update: limpio,
+    update: { ...limpio, nombre: USUARIOS.contador.nombre },
     create: { ...USUARIOS.contador, ...limpio },
   });
   ctx.jefe = await prisma.jefeAreaTecnica.upsert({
     where: { correo: USUARIOS.jefe.correo },
-    update: limpio,
+    update: { ...limpio, nombre: USUARIOS.jefe.nombre },
     create: { ...USUARIOS.jefe, ...limpio },
   });
 
-  const enUnaSemana = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const login = {
-    bloqueado: { ...limpio, bloqueado_hasta: enUnaSemana },
-    inactivo: { ...limpio, estado: 'INACTIVO' },
-    intentos: limpio,
-  };
-  for (const [clave, u] of Object.entries(USUARIOS_LOGIN)) {
-    await prisma.contador.upsert({ where: { correo: u.correo }, update: login[clave], create: { ...u, ...login[clave] } });
-  }
+  // Fuera todas las demás cuentas (y sus sesiones): queda solo 1 por rol
+  const otrosDuenos = { id_dueno: { not: ctx.dueno.id_dueno } };
+  const otrosContadores = { id_contador: { not: ctx.contador.id_contador } };
+  const otrosJefes = { id_jefe: { not: ctx.jefe.id_jefe } };
+  // (en SQL, "distinto de X" deja fuera los NULL: solo toca sesiones de esas otras cuentas)
+  await prisma.sesion.deleteMany({ where: { OR: [otrosDuenos, otrosContadores, otrosJefes] } });
+  const borrados = [
+    (await prisma.dueno.deleteMany({ where: otrosDuenos })).count,
+    (await prisma.contador.deleteMany({ where: otrosContadores })).count,
+    (await prisma.jefeAreaTecnica.deleteMany({ where: otrosJefes })).count,
+  ].reduce((a, b) => a + b, 0);
 
-  console.log('Usuarios (contraseña 123456):');
+  console.log('Usuarios (contraseña 123456), uno por rol:');
   console.log(`  Dueño: ${USUARIOS.dueno.correo} · Contador: ${USUARIOS.contador.correo} · Jefe técnico: ${USUARIOS.jefe.correo}`);
-  console.log(`  Login: ${USUARIOS_LOGIN.bloqueado.correo} (bloqueado) · ${USUARIOS_LOGIN.inactivo.correo} (inactivo) · ${USUARIOS_LOGIN.intentos.correo} (para bloquear)`);
+  if (borrados > 0) console.log(`  Se borraron ${borrados} cuenta(s) extra.`);
 }
