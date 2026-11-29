@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Package, PackagePlus, X } from "lucide-react";
+import { Package, PackagePlus, TrendingUp, X } from "lucide-react";
 import {
   listarKitsEvento,
   listarKitsDisponibles,
@@ -17,6 +17,10 @@ const NIVELES = {
 //  - Disponible: se asigna sin avisos.
 //  - En terreno: se permite, pero el back avisa que aún no registra su retorno.
 //  - Ocupado o incompleto: el back lo rechaza, así que se muestra bloqueado.
+// Prisma entrega el Decimal como texto ("15.00"): se muestra como "15" o "12,5"
+const formatoRecargo = (valor) =>
+  Number(valor ?? 0).toLocaleString("es-CL", { maximumFractionDigits: 2 });
+
 const ESTADOS = {
   DISPONIBLE: { texto: "Disponible", color: "var(--verde)", orden: 0 },
   EN_TERRENO: { texto: "En terreno", color: "var(--naranjo)", orden: 1 },
@@ -83,7 +87,9 @@ export default function PanelKits({ evento, puedeEditar, onCambio }) {
           ? { advertencia: true, textos: respuesta.advertencias }
           : {
               advertencia: false,
-              textos: [`${k.nombre} fue asignado al evento`],
+              textos: [
+                `${k.nombre} fue asignado al evento. Recargo sugerido: ${formatoRecargo(k.recargo_pct)}%`,
+              ],
             },
       );
       await cargar(true);
@@ -119,6 +125,9 @@ export default function PanelKits({ evento, puedeEditar, onCambio }) {
         a.info.orden - b.info.orden || a.nombre.localeCompare(b.nombre, "es"),
     );
   const libres = filas.filter((k) => k.estado_franja === "DISPONIBLE").length;
+
+  // Si algún kit del evento tiene recargo, se recuerda revisar el precio
+  const hayRecargo = kits.some((k) => Number(k.kit.recargo_pct) > 0);
 
   return (
     <div className="personal-panel">
@@ -161,7 +170,8 @@ export default function PanelKits({ evento, puedeEditar, onCambio }) {
               </span>
             ) : (
               <span key={k.id_reserva} className="chip-rol">
-                {k.kit.nombre} · {NIVELES[k.kit.nivel] ?? k.kit.nivel}
+                {k.kit.nombre} · {NIVELES[k.kit.nivel] ?? k.kit.nivel} ·
+                Recargo {formatoRecargo(k.kit.recargo_pct)}%
                 {puedeEditar && !cerrado && !k.salida && (
                   <button
                     type="button"
@@ -175,6 +185,20 @@ export default function PanelKits({ evento, puedeEditar, onCambio }) {
               </span>
             ),
           )}
+        </div>
+      )}
+
+      {hayRecargo && (
+        <div className="comision-tarjeta">
+          <div className="comision-cabecera">
+            <span>
+              <TrendingUp /> Considera ajustar el precio
+            </span>
+          </div>
+          <p className="texto-tenue">
+            Este evento tiene kits con recargo sugerido. Recuerda revisar si
+            corresponde elevar el precio acordado.
+          </p>
         </div>
       )}
 
@@ -222,7 +246,8 @@ export default function PanelKits({ evento, puedeEditar, onCambio }) {
                         </span>
                       </div>
                       <span className="texto-pequeno">
-                        {NIVELES[k.nivel] ?? k.nivel}
+                        {NIVELES[k.nivel] ?? k.nivel} · Recargo sugerido:{" "}
+                        <strong>{formatoRecargo(k.recargo_pct)}%</strong>
                       </span>
                       {k.equipos?.length > 0 && (
                         <div className="lista-roles">

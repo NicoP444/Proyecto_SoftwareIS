@@ -65,7 +65,7 @@ export const listarKitsEvento = async (id_evento, id_dueno) => {
     select: {
       id_reserva: true,
       id_kit: true,
-      kit: { select: { nombre: true, nivel: true, estado: true } },
+      kit: { select: { nombre: true, nivel: true, estado: true, recargo_pct: true } },
       salida: { select: { id_salida: true } },
     },
     orderBy: { id_reserva: "asc" },
@@ -103,6 +103,7 @@ export const listarKitsDisponibles = async (id_evento, id_dueno) => {
       nombre: true,
       nivel: true,
       estado: true,
+      recargo_pct: true,
       equipos: {
         select: { codigo: true, categoria: true, estado: true },
         orderBy: { codigo: "asc" },
@@ -235,7 +236,7 @@ export const reservarKit = async (id_evento, { id_kit, id_dueno }) => {
       select: {
         id_reserva: true,
         id_kit: true,
-        kit: { select: { nombre: true, nivel: true, estado: true } },
+        kit: { select: { nombre: true, nivel: true, estado: true, recargo_pct: true } },
       },
     });
 
