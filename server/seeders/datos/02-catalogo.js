@@ -1,8 +1,8 @@
 // ============================================================================
-//  2. CATÁLOGO: roles, personal, clientes, 10 auspiciadores, 7 kits y 40 equipos.
+//  2. CATÁLOGO: roles, personal, clientes, 10 auspiciadores, 6 kits y 31 equipos.
 //
-//  Equipos: hay de las 5 categorías (también OTRO: luces, monitor, mochila 4G,
-//  drone, cable y batería) y de los 5 estados. Su estado final calza con lo que
+//  Equipos: hay de las 5 categorías (también OTRO: panel LED y batería) y de
+//  los 5 estados. Su estado final calza con lo que
 //  cuentan las salidas, retornos e incidentes de los eventos (03 y 04), así el
 //  historial de cada equipo se ve completo y en orden:
 //    compra → salida → retorno → incidente → baja.
@@ -59,79 +59,67 @@ export const AUSPICIADORES = {
   tiopepe: { nombre: 'Jugos Tío Pepe', rubro: 'Jugos naturales', contacto: 'José Pérez', telefono: '+56911000019', ...noConfiable('Pidió una rebaja después del evento y solo pagó una parte del aporte.') },
 };
 
-// ---- 7 kits: 3 disponibles, 2 en terreno y 2 incompletos ----
+// ---- 6 kits: 2 disponibles, 2 en terreno y 2 incompletos ----
 export const KITS = {
   k1: { nombre: 'Kit Móvil 01', nivel: 'BASICO', recargo_pct: 0, estado: 'DISPONIBLE' },
-  k2: { nombre: 'Kit Multicámara 02', nivel: 'ESTANDAR', recargo_pct: 10, estado: 'DISPONIBLE' },
-  k3: { nombre: 'Kit Alta Gama 03', nivel: 'ALTA_GAMA', recargo_pct: 20, estado: 'DISPONIBLE' },
-  k4: { nombre: 'Kit Estudio 04', nivel: 'ESTANDAR', recargo_pct: 10, estado: 'EN_TERRENO' }, // salió ayer al matrimonio y aún no vuelve
-  k5: { nombre: 'Kit Compacto 05', nivel: 'BASICO', recargo_pct: 0, estado: 'INCOMPLETO' }, // le robaron la cámara y perdió el trípode en octubre
+  k2: { nombre: 'Kit Estándar 02', nivel: 'ESTANDAR', recargo_pct: 10, estado: 'DISPONIBLE' },
+  k3: { nombre: 'Kit Alta Gama 03', nivel: 'ALTA_GAMA', recargo_pct: 20, estado: 'EN_TERRENO' }, // salió hoy en la mañana a la misa
+  k4: { nombre: 'Kit Terreno 04', nivel: 'BASICO', recargo_pct: 0, estado: 'EN_TERRENO' }, // salió hace 3 días y no vuelve (alerta)
+  k5: { nombre: 'Kit Compacto 05', nivel: 'BASICO', recargo_pct: 0, estado: 'INCOMPLETO' }, // le robaron la cámara y perdió el trípode
   k6: { nombre: 'Kit Gimnasio 06', nivel: 'ESTANDAR', recargo_pct: 5, estado: 'INCOMPLETO' }, // volvió con el micrófono dañado
-  k7: { nombre: 'Kit Terreno 07', nivel: 'BASICO', recargo_pct: 0, estado: 'EN_TERRENO' }, // salió el jueves y no vuelve (alerta)
 };
 
 // compra: fecha de compra · baja: [fecha, motivo] · cambioValor: [valorAnterior, fecha, motivo]
 const eq = (codigo, nombre, categoria, marca, modelo, valor_compra, kit, extra = {}) => ({ codigo, nombre, categoria, marca, modelo, valor_compra, kit, ...extra });
 const VIEJO = dia(-320);
 export const EQUIPOS = [
-  // Kit Móvil 01 (la cámara se compró en octubre para reemplazar a CAM-010)
+  // Kit Móvil 01 (la cámara se compró en octubre para reemplazar a CAM-008, que se dio de baja)
   eq('CAM-001', 'Cámara Sony FX3', 'CAMARA', 'Sony', 'FX3', 3500000, 'k1', { compra: mes(-1).dia(3) }),
   eq('TRI-001', 'Trípode Manfrotto 055', 'TRIPODE', 'Manfrotto', '055', 350000, 'k1'),
   eq('MIC-001', 'Micrófono Rode Wireless GO II', 'MICROFONO', 'Rode', 'Wireless GO II', 280000, 'k1'),
   eq('SWV-001', 'Switch ATEM Mini', 'SWITCH_VIDEO', 'Blackmagic', 'ATEM Mini', 450000, 'k1'),
   eq('EQP-001', 'Panel LED Godox', 'OTRO', 'Godox', 'LEDP260C', 120000, 'k1'),
 
-  // Kit Multicámara 02 (dos cámaras y un monitor)
+  // Kit Estándar 02 (el switch se dañó en octubre, se reparó y volvió a operar)
   eq('CAM-002', 'Cámara Blackmagic Pocket 6K', 'CAMARA', 'Blackmagic', 'Pocket 6K', 2100000, 'k2'),
-  eq('CAM-003', 'Cámara Panasonic HC-X2', 'CAMARA', 'Panasonic', 'HC-X2', 1900000, 'k2'),
   eq('TRI-002', 'Trípode Benro A373F', 'TRIPODE', 'Benro', 'A373F', 250000, 'k2', { cambioValor: [220000, dia(-40), 'Se ingresó sin el cabezal fluido incluido en la factura'] }),
   eq('MIC-002', 'Micrófono Sennheiser EW-DP', 'MICROFONO', 'Sennheiser', 'EW-DP', 320000, 'k2'),
   eq('SWV-002', 'Switch ATEM Mini Pro', 'SWITCH_VIDEO', 'Blackmagic', 'ATEM Mini Pro', 650000, 'k2'),
-  eq('EQP-002', 'Monitor de campo Feelworld', 'OTRO', 'Feelworld', 'F6 Plus', 160000, 'k2'),
 
   // Kit Alta Gama 03
-  eq('CAM-004', 'Cámara Canon R6 Mark II', 'CAMARA', 'Canon', 'R6 Mark II', 2600000, 'k3', { cambioValor: [2400000, dia(-25), 'Se corrigió el valor: la factura incluía el lente kit'] }),
+  eq('CAM-003', 'Cámara Canon R6 Mark II', 'CAMARA', 'Canon', 'R6 Mark II', 2600000, 'k3', { cambioValor: [2400000, dia(-25), 'Se corrigió el valor: la factura incluía el lente kit'] }),
   eq('TRI-003', 'Trípode Sachtler Flowtech', 'TRIPODE', 'Sachtler', 'Flowtech 75', 520000, 'k3'),
   eq('MIC-003', 'Micrófono Shure MV88+', 'MICROFONO', 'Shure', 'MV88+', 250000, 'k3'),
   eq('SWV-003', 'Switch Roland V-1HD', 'SWITCH_VIDEO', 'Roland', 'V-1HD', 900000, 'k3'),
-  eq('EQP-003', 'Mochila de transmisión LiveU Solo', 'OTRO', 'LiveU', 'Solo', 1800000, 'k3'),
 
-  // Kit Estudio 04 (en terreno desde ayer)
-  eq('CAM-005', 'Cámara Sony PXW-Z90', 'CAMARA', 'Sony', 'PXW-Z90', 2300000, 'k4'),
-  eq('TRI-004', 'Trípode Sachtler Ace M', 'TRIPODE', 'Sachtler', 'Ace M', 420000, 'k4'),
-  eq('MIC-004', 'Micrófono Sennheiser MKE 600', 'MICROFONO', 'Sennheiser', 'MKE 600', 290000, 'k4'),
-  eq('SWV-004', 'Switch ATEM Mini Pro ISO', 'SWITCH_VIDEO', 'Blackmagic', 'Mini Pro ISO', 780000, 'k4'),
+  // Kit Terreno 04 (en terreno desde hace 3 días)
+  eq('CAM-004', 'Cámara Panasonic AG-CX10', 'CAMARA', 'Panasonic', 'AG-CX10', 1500000, 'k4'),
+  eq('TRI-004', 'Trípode Manfrotto Befree', 'TRIPODE', 'Manfrotto', 'Befree', 180000, 'k4'),
+  eq('MIC-004', 'Micrófono Boya BY-WM4', 'MICROFONO', 'Boya', 'BY-WM4', 90000, 'k4'),
+  eq('SWV-004', 'Switch Roland V-02HD MK II', 'SWITCH_VIDEO', 'Roland', 'V-02HD MK II', 600000, 'k4'),
 
   // Kit Compacto 05 (INCOMPLETO: cámara ROBADA y trípode PERDIDO en el Matrimonio Soto-Pérez de octubre)
-  eq('CAM-006', 'Cámara Canon XA60', 'CAMARA', 'Canon', 'XA60', 1200000, 'k5', { estado: 'ROBADO' }),
+  eq('CAM-005', 'Cámara Canon XA60', 'CAMARA', 'Canon', 'XA60', 1200000, 'k5', { estado: 'ROBADO' }),
   eq('TRI-005', 'Trípode Manfrotto 502', 'TRIPODE', 'Manfrotto', '502', 310000, 'k5', { estado: 'PERDIDO' }),
   eq('MIC-005', 'Micrófono Rode NTG4+', 'MICROFONO', 'Rode', 'NTG4+', 260000, 'k5'),
   eq('SWV-005', 'Switch Roland V-02HD', 'SWITCH_VIDEO', 'Roland', 'V-02HD', 520000, 'k5'),
 
   // Kit Gimnasio 06 (INCOMPLETO: micrófono DAÑADO en la Gala municipal; se puede rehabilitar)
-  eq('CAM-007', 'Cámara Sony HXR-NX80', 'CAMARA', 'Sony', 'HXR-NX80', 1700000, 'k6'),
+  eq('CAM-006', 'Cámara Sony HXR-NX80', 'CAMARA', 'Sony', 'HXR-NX80', 1700000, 'k6'),
   eq('TRI-006', 'Trípode Benro S8 Pro', 'TRIPODE', 'Benro', 'S8 Pro', 380000, 'k6'),
   eq('MIC-006', 'Micrófono Shure VP83F', 'MICROFONO', 'Shure', 'VP83F', 330000, 'k6', { estado: 'DANADO' }),
   eq('SWV-006', 'Switch ATEM Mini Extreme', 'SWITCH_VIDEO', 'Blackmagic', 'Mini Extreme', 1100000, 'k6'),
 
-  // Kit Terreno 07 (salió el jueves y no ha vuelto)
-  eq('CAM-008', 'Cámara Panasonic AG-CX10', 'CAMARA', 'Panasonic', 'AG-CX10', 1500000, 'k7'),
-  eq('TRI-007', 'Trípode Manfrotto Befree', 'TRIPODE', 'Manfrotto', 'Befree', 180000, 'k7'),
-  eq('MIC-007', 'Micrófono Boya BY-WM4', 'MICROFONO', 'Boya', 'BY-WM4', 90000, 'k7'),
-  eq('SWV-007', 'Switch Roland V-02HD MK II', 'SWITCH_VIDEO', 'Roland', 'V-02HD MK II', 600000, 'k7'),
-
   // Repuestos en bodega, comprados hace poco: alcanzan para ARMAR UN KIT NUEVO en vivo
-  eq('CAM-009', 'Cámara Sony ZV-E10', 'CAMARA', 'Sony', 'ZV-E10', 750000, null, { compra: dia(-12) }),
-  eq('TRI-008', 'Trípode Ulanzi MT-79', 'TRIPODE', 'Ulanzi', 'MT-79', 95000, null, { compra: dia(-12) }),
-  eq('MIC-008', 'Micrófono corbatero Sony ECM-W2BT', 'MICROFONO', 'Sony', 'ECM-W2BT', 190000, null, { compra: dia(-12) }),
-  eq('SWV-008', 'Switch ATEM Mini Pro', 'SWITCH_VIDEO', 'Blackmagic', 'ATEM Mini Pro', 640000, null, { compra: dia(-12) }),
-  eq('EQP-004', 'Drone DJI Mini 4 Pro', 'OTRO', 'DJI', 'Mini 4 Pro', 990000, null, { compra: dia(-5) }),
-  eq('EQP-005', 'Cable HDMI 20 m', 'OTRO', 'Ugreen', 'HD119', 35000, null, { compra: dia(-5) }),
+  eq('CAM-007', 'Cámara Sony ZV-E10', 'CAMARA', 'Sony', 'ZV-E10', 750000, null, { compra: dia(-12) }),
+  eq('TRI-007', 'Trípode Ulanzi MT-79', 'TRIPODE', 'Ulanzi', 'MT-79', 95000, null, { compra: dia(-12) }),
+  eq('MIC-007', 'Micrófono corbatero Sony ECM-W2BT', 'MICROFONO', 'Sony', 'ECM-W2BT', 190000, null, { compra: dia(-12) }),
+  eq('SWV-007', 'Switch ATEM Mini Pro', 'SWITCH_VIDEO', 'Blackmagic', 'ATEM Mini Pro', 640000, null, { compra: dia(-12) }),
   // Sin ningún uso: es el único que se puede ELIMINAR definitivamente
-  eq('EQP-006', 'Batería V-Mount 150 Wh', 'OTRO', 'SmallRig', 'VB150', 210000, null, { compra: dia(-2) }),
+  eq('EQP-002', 'Batería V-Mount 150 Wh', 'OTRO', 'SmallRig', 'VB150', 210000, null, { compra: dia(-2) }),
 
-  // DADO DE BAJA: se dañó en la Final regional de septiembre y repararla costaba más que una nueva
-  eq('CAM-010', 'Cámara Canon XA11', 'CAMARA', 'Canon', 'XA11', 900000, null, {
+  // DADO DE BAJA: iba en el Kit Móvil 01, se dañó en la Final regional y repararla costaba más que una nueva
+  eq('CAM-008', 'Cámara Canon XA11', 'CAMARA', 'Canon', 'XA11', 900000, null, {
     estado: 'DADO_DE_BAJA', baja: [mes(-1).dia(2), 'Sensor dañado en la Final regional; la reparación cuesta más que una cámara nueva'],
   }),
 ];

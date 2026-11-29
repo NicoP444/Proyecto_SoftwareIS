@@ -5,8 +5,9 @@
 //   - El mes pasado: TODOS los eventos con la jornada cerrada y el mes ABIERTO
 //     → el Contador puede CERRAR ESE MES en vivo. Avisa (sin bloquear) que
 //     hay una remuneración por pagar y acuerdos vencidos.
-//  Aquí también nacen las pérdidas de inventario: CAM-010 dañada (luego dada
-//  de baja), y la cámara ROBADA y el trípode PERDIDO del Kit Compacto 05.
+//  Aquí nacen las pérdidas de inventario, cada una en su orden real
+//  (salida → retorno → incidente): CAM-008 dañada y luego dada de baja,
+//  SWV-002 dañado y reparado, y la cámara ROBADA y el trípode PERDIDO del Kit Compacto 05.
 // ============================================================================
 import { prisma, mes } from '../lib/base.js';
 import { crearEventosPrueba, momento } from '../lib/eventos.js';
@@ -34,11 +35,11 @@ export default async function sembrarMesesAnteriores(ctx) {
         dir: 'Estadio Municipal, Concepción', precio: 280000, estado: 'CERRADO',
         pagos: [['PAGO_TOTAL', 280000, m2.dia(9)]],
         personal: [['carlos', 'cam', 20, 'SIN_GASTOS', 'PAGADA'], ['sebastian', 'son', 15, 'SIN_GASTOS', 'PAGADA'], ['valentina', 'asis', 10, 'SIN_GASTOS', 'PAGADA']],
-        // El Kit Móvil 01 llevaba entonces la cámara CAM-010, que volvió dañada
+        // El Kit Móvil 01 llevaba entonces la cámara CAM-008, que volvió dañada (después se dio de baja)
         salidas: [{
           kit: 'k1', responsable: 'carlos', sale: '13:30', vuelve: '18:30',
-          equipos: ['CAM-010', 'TRI-001', 'MIC-001', 'SWV-001', 'EQP-001'],
-          revision: { 'CAM-010': { estado: 'DANADO', valor: 380000, obs: 'Cayó desde la tribuna: sensor con manchas y pantalla rota' } },
+          equipos: ['CAM-008', 'TRI-001', 'MIC-001', 'SWV-001', 'EQP-001'],
+          revision: { 'CAM-008': { estado: 'DANADO', valor: 380000, obs: 'Cayó desde la tribuna: sensor con manchas y pantalla rota' } },
         }],
         acuerdos: [
           { ausp: 'espiga', glosa: 'Canje: colación para el equipo y mención en pantalla', tipo_aporte: 'CANJE', monto: 40000, canje: 'Colación para 4 personas', menciones: 2, fecha: m2.dia(12), estado: 'CUMPLIDO', recibidos: [[40000, m2.dia(12)]] },
@@ -69,14 +70,18 @@ export default async function sembrarMesesAnteriores(ctx) {
         dir: 'Gimnasio Universitario, Concepción', precio: 260000, estado: 'CERRADO',
         pagos: [['ADELANTO', 130000, m1.dia(1)], ['SALDO', 130000, m1.dia(7)]],
         personal: [['carlos', 'cam', 20, 'SIN_GASTOS', 'PAGADA'], ['sebastian', 'son', 15, 'SIN_GASTOS', 'PAGADA']],
-        salidas: [{ kit: 'k2', responsable: 'carlos', sale: '15:30', vuelve: '20:45' }],
+        // El switch volvió dañado; se reparó y hoy está Operativo (el kit volvió a Disponible)
+        salidas: [{
+          kit: 'k2', responsable: 'carlos', sale: '15:30', vuelve: '20:40',
+          revision: { 'SWV-002': { estado: 'DANADO', valor: 45000, obs: 'Puerto HDMI suelto; se envió a reparar y volvió a operar' } },
+        }],
         // Pagó en dos cuotas: el segundo pago completa el acuerdo
         acuerdos: [{ ausp: 'cafe', glosa: 'Mención en pantalla y logo en el marcador', tipo_aporte: 'DINERO', monto: 100000, menciones: 4, fecha: m1.dia(8), estado: 'CUMPLIDO', recibidos: [[60000, m1.dia(5)], [40000, m1.dia(8)]] }],
       },
       {
         tipo: 'Matrimonio Soto-Pérez', cliente: 'sur', fecha: m1.dia(17), ini: '15:00', fin: '22:00',
         dir: 'Viña Santa Cruz, Chiguayante', precio: 480000, estado: 'CERRADO',
-        nota: 'Pérdida de inventario: robaron la cámara CAM-006 y se perdió el trípode TRI-005 en el desmontaje.',
+        nota: 'Pérdida de inventario: robaron la cámara CAM-005 y se perdió el trípode TRI-005 en el desmontaje.',
         pagos: [['ADELANTO', 240000, m1.dia(3)], ['SALDO', 240000, m1.dia(18)]],
         // Valentina quedó POR PAGAR: el cierre de mes lo avisa (no bloquea)
         personal: [['carlos', 'cam', 18, 'RENDIDA', 'PAGADA'], ['matias', 'swi', 12, 'SIN_GASTOS', 'PAGADA'], ['valentina', 'asis', 10, 'SIN_GASTOS', 'POR_PAGAR']],
@@ -85,9 +90,10 @@ export default async function sembrarMesesAnteriores(ctx) {
           { quien: 'carlos', tipo_gasto: 'ALIMENTACION', monto: 9000, descripcion: 'Colación del equipo' },
         ],
         salidas: [{
-          kit: 'k5', responsable: 'matias', sale: '13:00', vuelve: '23:15',
+          // El kit volvió a bodega a la mañana siguiente y ahí se revisó
+          kit: 'k5', responsable: 'matias', sale: '13:00', vuelve: '09:30', vuelveDiaSiguiente: true,
           revision: {
-            'CAM-006': { estado: 'ROBADO', obs: 'Robada del vehículo durante el desmontaje; se hizo la denuncia' },
+            'CAM-005': { estado: 'ROBADO', obs: 'Robada del vehículo durante el desmontaje; se hizo la denuncia' },
             'TRI-005': { estado: 'PERDIDO', obs: 'No apareció al cargar los equipos al final de la jornada' },
           },
         }],

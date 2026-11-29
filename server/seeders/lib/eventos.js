@@ -166,6 +166,9 @@ export async function crearEventoPrueba(spec, ctx) {
         },
       });
       if (!s.vuelve) continue;
+      // El incidente lleva el día del retorno, igual que retornoKit.service.js (que usa new Date()).
+      // Así el historial del equipo queda en orden: salida → retorno → incidente.
+      const diaIncidente = momento(diaVuelta, s.vuelve).toISOString().slice(0, 10);
       const codigos = s.equipos ?? ctx.equipos.filter((e) => e.kit === s.kit).map((e) => e.codigo);
       for (const codigo of codigos) {
         const eq = ctx.equipos.find((e) => e.codigo === codigo);
@@ -178,7 +181,7 @@ export async function crearEventoPrueba(spec, ctx) {
         perdidas += valor;
         await tx.incidente.create({
           data: {
-            tipo: TIPO_INCIDENTE[r.estado], fecha: fechaDB(diaVuelta), valor, codigo,
+            tipo: TIPO_INCIDENTE[r.estado], fecha: fechaDB(diaIncidente), valor, codigo,
             descripcion: r.obs ?? `Incidente reportado en retorno (${ETIQUETA[r.estado]})`,
             id_evento, id_trabajador: ctx.trab[s.responsable].id_trabajador, id_jefe: ctx.jefe.id_jefe,
           },
