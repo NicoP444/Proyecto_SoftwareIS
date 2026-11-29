@@ -8,7 +8,8 @@ import {
   Plus,
   Sliders,
   Trash2,
-  Video
+  Video,
+  X
 } from 'lucide-react';
 import {
   obtenerEquipos,
@@ -90,6 +91,16 @@ export default function Equipos() {
   const [errorEditarEquipo, setErrorEditarEquipo] = useState('');
   const [errorBajaEquipo, setErrorBajaEquipo] = useState('');
   const [mensajeExitoModal, setMensajeExitoModal] = useState('');
+  const [modalAvisoKit, setModalAvisoKit] = useState({
+    abierto: false,
+    titulo: '',
+    mensaje: ''
+  });
+  const [modalConfirmarEliminarKit, setModalConfirmarEliminarKit] = useState({
+    abierto: false,
+    idKit: null,
+    nombreKit: ''
+  });
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [equipoEditando, setEquipoEditando] = useState(null);
@@ -525,15 +536,31 @@ export default function Equipos() {
   };
 
   // --- LÓGICA DE ELIMINAR KIT (RF-P5-06) ---
-  const manejarEliminarKit = async (idKit, nombreDelKit) => {
-    if (!window.confirm(`¿Estás seguro de que deseas eliminar el kit "${nombreDelKit}"? Sus equipos pasarán a ser repuestos.`)) {
-      return;
-    }
+  const manejarEliminarKit = (idKit, nombreDelKit) => {
+    setModalConfirmarEliminarKit({
+      abierto: true,
+      idKit,
+      nombreKit: nombreDelKit
+    });
+  };
+
+  const confirmarEliminacionKit = async () => {
+    const { idKit, nombreKit: nombreDelKit } = modalConfirmarEliminarKit;
+    setModalConfirmarEliminarKit({ abierto: false, idKit: null, nombreKit: '' });
+
     try {
       await kitClientService.eliminarKit(idKit);
       await cargarDatos();
+      mostrarExitoTemporal(`Kit "${nombreDelKit}" eliminado correctamente`);
     } catch (err) {
-      alert(extraerMensajeError(err, 'Error al eliminar el kit.'));
+      setModalAvisoKit({
+        abierto: true,
+        titulo: 'No se puede eliminar el kit',
+        mensaje: extraerMensajeError(
+          err,
+          'No se puede eliminar el kit porque tiene reservas o eventos asociados.'
+        )
+      });
     }
   };
 
@@ -892,7 +919,7 @@ export default function Equipos() {
         )}
       </div>
 
-      {/* ================= MODAL DE ÉXITO (SOLO AL CREAR) ================= */}
+      {/* ================= MODAL DE ÉXITO ================= */}
       {mensajeExitoModal && (
         <div className="eqp-modal-fondo">
           <div className="eqp-modal-exito">
@@ -900,6 +927,116 @@ export default function Equipos() {
               <FaCheckCircle className="eqp-icono-exito" />
               <h2 className="eqp-modal-exito-titulo">¡Operación Exitosa!</h2>
               <p className="eqp-modal-exito-texto">{mensajeExitoModal}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL AVISO / BLOQUEO ELIMINAR KIT ================= */}
+      {modalAvisoKit.abierto && (
+        <div
+          className="eqp-modal-fondo"
+          onClick={() => setModalAvisoKit({ abierto: false, titulo: '', mensaje: '' })}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="eqp-modal-exito"
+            style={{ textAlign: 'center' }}
+          >
+            <div className="eqp-modal-exito-contenido">
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '999px',
+                  backgroundColor: '#fef2f2',
+                  color: '#dc2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 12px auto'
+                }}
+              >
+                <AlertTriangle size={30} />
+              </div>
+
+              <h2 className="eqp-modal-exito-titulo" style={{ color: '#991b1b' }}>
+                {modalAvisoKit.titulo}
+              </h2>
+
+              <p className="eqp-modal-exito-texto" style={{ color: '#475569', marginTop: '8px' }}>
+                {modalAvisoKit.mensaje}
+              </p>
+
+              <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setModalAvisoKit({ abierto: false, titulo: '', mensaje: '' })}
+                  className="eqp-btn-guardar"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL CONFIRMAR ELIMINAR KIT ================= */}
+      {modalConfirmarEliminarKit.abierto && (
+        <div
+          className="eqp-modal-fondo"
+          onClick={() =>
+            setModalConfirmarEliminarKit({ abierto: false, idKit: null, nombreKit: '' })
+          }
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="eqp-modal-caja eqp-modal-caja-chica"
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 className="eqp-modal-titulo-rojo">Eliminar Kit</h2>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalConfirmarEliminarKit({ abierto: false, idKit: null, nombreKit: '' })
+                }
+                aria-label="Cerrar"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#64748b',
+                  padding: '4px'
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="eqp-modal-sub">
+              ¿Estás seguro de que deseas eliminar el kit{' '}
+              <strong>&ldquo;{modalConfirmarEliminarKit.nombreKit}&rdquo;</strong>? Sus equipos
+              pasarán a ser repuestos.
+            </p>
+
+            <div className="eqp-modal-pie">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalConfirmarEliminarKit({ abierto: false, idKit: null, nombreKit: '' })
+                }
+                className="eqp-btn-cancelar"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmarEliminacionKit}
+                className="eqp-btn-confirmar-baja"
+              >
+                Sí, eliminar
+              </button>
             </div>
           </div>
         </div>
@@ -1069,7 +1206,7 @@ export default function Equipos() {
 
               <div className="eqp-form-fila">
                 <div>
-                  <label className="eqp-label">Categoría (Fija):</label>
+                  <label className="eqp-label">Categoría:</label>
                   <input
                     type="text"
                     value={formatearCategoria(equipoEditando.categoria)}
