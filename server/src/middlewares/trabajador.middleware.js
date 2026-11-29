@@ -7,7 +7,7 @@ import {
   VerificarEstado,
 } from '../schemas/trabajador.shemas.js';
 import { ValidationError } from '../utils/errores.js';
-
+import { VerificarExistencia, VerificarExistenciaCorreo } from '../schemas/trabajador.shemas.js';
 //limpiamos y validamos los datos de creación y actualización de trabajador
 const limpiarYValidarCrear = (req, res, next) => {
   try {
@@ -46,16 +46,33 @@ const limpiarYValidarActualizar = (req, res, next) => {
 };
 
 
-// 3. Exportamos las rutas finales
+
+
+// revisa que el teléfono y el correo no estén registrados por otro trabajador
+const verificarDuplicados = async (req, res, next) => {
+  try {
+    await VerificarExistencia(req.body.telefono_whatsapp, req.params.id);
+    await VerificarExistenciaCorreo(req.body.correo, req.params.id);
+    next();
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return res.status(400).json({ mensaje: error.message, campo: error.campo });
+    }
+    next(error);
+  }
+};
+
 export const validarCrearTrabajador = [
   validarBody,
   camposObligatorios('nombre', 'id_dueno'),
   validarDueno,
-  limpiarYValidarCrear 
+  limpiarYValidarCrear,
+  verificarDuplicados,
 ];
 
 export const validarActualizarTrabajador = [
   validarId, 
   validarBody,
-  limpiarYValidarActualizar
+  limpiarYValidarActualizar,
+  verificarDuplicados
 ];

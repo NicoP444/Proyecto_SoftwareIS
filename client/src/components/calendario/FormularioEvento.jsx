@@ -3,28 +3,19 @@ import { Clock } from "lucide-react";
 import SelectorCliente from "./SelectorCliente";
 import SelectorHora from "./SelectorHora";
 import CampoSugerencias from "./CampoSugerencias";
-
-// "09:30" -> 570 (minutos desde medianoche)
-const minutos = (hora) => {
-  const [h, m] = hora.split(":").map(Number);
-  return h * 60 + m;
-};
-
-// 570 -> "09:30"
-const aHora = (total) =>
-  `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-
-// Hoy como "AAAA-MM-DD" (sin toISOString, para que no se corra el día por zona horaria)
-const hoyLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+import {
+  claveDe,
+  desdeClave,
+  horaDe,
+  hoyLocal,
+  minutos,
+  sugerirTermino,
+} from "./ayudas.js";
 
 // "2026-11-21" -> "Sábado 21 de noviembre de 2026" (el selector de fecha del navegador puede salir en inglés)
 const fechaLegible = (iso) => {
   if (!iso) return "";
-  const [a, m, d] = iso.split("-").map(Number);
-  const texto = new Date(a, m - 1, d).toLocaleDateString("es-CL", {
+  const texto = desdeClave(iso).toLocaleDateString("es-CL", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -36,9 +27,6 @@ const fechaLegible = (iso) => {
 // "250000" -> "250.000" (solo para mostrar; en el estado se guardan solo los dígitos)
 const conPuntos = (digitos) =>
   digitos ? Number(digitos).toLocaleString("es-CL") : "";
-
-const DURACION_SUGERIDA = 120; // al elegir la hora de inicio, el término se sugiere 2 h después
-const ULTIMO_MINUTO = 23 * 60 + 55; // los eventos terminan el mismo día
 
 /**
  * Formulario para agendar un evento (RF-P1-04) o modificarlo (RF-P1-07).
@@ -58,9 +46,9 @@ export default function FormularioEvento({
   const [datos, setDatos] = useState({
     tipo: evento?.tipo ?? "",
     direccion: evento?.direccion ?? "",
-    fecha: evento ? String(evento.fecha).slice(0, 10) : fechaInicial,
-    hora_inicio: evento ? String(evento.hora_inicio).slice(11, 16) : "",
-    hora_termino: evento ? String(evento.hora_termino).slice(11, 16) : "",
+    fecha: evento ? claveDe(evento) : fechaInicial,
+    hora_inicio: evento ? horaDe(evento.hora_inicio) : "",
+    hora_termino: evento ? horaDe(evento.hora_termino) : "",
     precio_acordado: evento ? String(evento.precio_acordado ?? "") : "", // solo dígitos
     observaciones: evento?.observaciones ?? "",
     motivo: "", // solo al modificar: por qué cambió (queda en el historial)
@@ -85,9 +73,7 @@ export default function FormularioEvento({
         valor &&
         (!d.hora_termino || minutos(d.hora_termino) <= minutos(valor))
       ) {
-        nuevo.hora_termino = aHora(
-          Math.min(minutos(valor) + DURACION_SUGERIDA, ULTIMO_MINUTO),
-        );
+        nuevo.hora_termino = sugerirTermino(valor);
       }
       return nuevo;
     });
@@ -173,6 +159,9 @@ export default function FormularioEvento({
 
   // Clase para marcar en rojo el campo que tiene error
   const conError = (campo) => (errores[campo] ? "campo con-error" : "campo");
+  // Mensaje de error bajo el campo (nada si no tiene error)
+  const mensajeError = (campo) =>
+    errores[campo] && <span className="campo-error">{errores[campo]}</span>;
 
   return (
     <form className="formulario formulario-evento" onSubmit={enviar} noValidate>
@@ -190,7 +179,7 @@ export default function FormularioEvento({
           maxLength={40}
           autoFocus
         />
-        {errores.tipo && <span className="campo-error">{errores.tipo}</span>}
+        {mensajeError("tipo")}
       </div>
 
       <div className={conError("cliente")}>
@@ -202,9 +191,7 @@ export default function FormularioEvento({
             setErrores((e) => ({ ...e, cliente: undefined }));
           }}
         />
-        {errores.cliente && (
-          <span className="campo-error">{errores.cliente}</span>
-        )}
+        {mensajeError("cliente")}
       </div>
 
       <div className={conError("direccion")}>
@@ -218,9 +205,7 @@ export default function FormularioEvento({
           placeholder="Calle, número, comuna"
           maxLength={120}
         />
-        {errores.direccion && (
-          <span className="campo-error">{errores.direccion}</span>
-        )}
+        {mensajeError("direccion")}
       </div>
 
       <div className={conError("fecha")}>
@@ -249,9 +234,7 @@ export default function FormularioEvento({
             valor={datos.hora_inicio}
             onCambiar={cambiarInicio}
           />
-          {errores.hora_inicio && (
-            <span className="campo-error">{errores.hora_inicio}</span>
-          )}
+          {mensajeError("hora_inicio")}
         </div>
         <div className={conError("hora_termino")}>
           <label htmlFor="ev-termino">Hora de término (24 h)</label>
@@ -260,9 +243,7 @@ export default function FormularioEvento({
             valor={datos.hora_termino}
             onCambiar={(v) => poner("hora_termino", v)}
           />
-          {errores.hora_termino && (
-            <span className="campo-error">{errores.hora_termino}</span>
-          )}
+          {mensajeError("hora_termino")}
         </div>
       </div>
 
@@ -303,9 +284,7 @@ export default function FormularioEvento({
             autoComplete="off"
           />
         </div>
-        {errores.precio_acordado && (
-          <span className="campo-error">{errores.precio_acordado}</span>
-        )}
+        {mensajeError("precio_acordado")}
       </div>
 
       <div className="campo">
@@ -330,9 +309,7 @@ export default function FormularioEvento({
             maxLength={255}
             placeholder="Ej: El cliente adelantó la hora de inicio"
           />
-          {errores.motivo && (
-            <span className="campo-error">{errores.motivo}</span>
-          )}
+          {mensajeError("motivo")}
         </div>
       )}
 

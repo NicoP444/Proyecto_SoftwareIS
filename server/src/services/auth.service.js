@@ -21,9 +21,9 @@ async function buscarUsuario(correo) {
   return null;
 }
 
-// RF-T-01: Iniciar sesión
+//Iniciar sesión
 export async function iniciarSesion(correo, contrasena) {
-  // 1. Buscar si el correo existe en alguna tabla
+
   const cuenta = await buscarUsuario(correo);
 
   if (!cuenta) {
@@ -32,24 +32,22 @@ export async function iniciarSesion(correo, contrasena) {
 
   const { usuario, rol, tabla, campoId } = cuenta;
 
-  // 2. Verificar que la cuenta esté ACTIVA
   if (usuario.estado && usuario.estado !== 'ACTIVO') {
     throw new Error(MENSAJE_ERROR_LOGIN);
   }
 
-  // 3. Verificar si la cuenta sigue bloqueada por 15 minutos
   if (usuario.bloqueado_hasta && new Date() < new Date(usuario.bloqueado_hasta)) {
     throw new Error('Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta nuevamente en 15 minutos.');
   }
 
-  // 4. Comparar la contraseña escrita con la encriptada
   const contrasenaValida = await bcrypt.compare(contrasena, usuario.contrasena);
 
+  
   if (!contrasenaValida) {
     const nuevosIntentos = (usuario.intentos_fallidos || 0) + 1;
     const datosActualizar = { intentos_fallidos: nuevosIntentos };
 
-    // Si llega a 5 intentos fallidos, bloqueamos por 15 minutos
+    // Bloquea 15 minutos al llegar a 5 intentos fallidos
     if (nuevosIntentos >= 5) {
       datosActualizar.bloqueado_hasta = new Date(Date.now() + 15 * 60 * 1000);
       datosActualizar.intentos_fallidos = 0;
@@ -70,7 +68,6 @@ export async function iniciarSesion(correo, contrasena) {
     throw new Error(MENSAJE_ERROR_LOGIN);
   }
 
-  // 5. Reiniciar intentos y bloqueos tras login exitoso
   await prisma[tabla].update({
     where: { [campoId]: usuario[campoId] },
     data: {
@@ -79,7 +76,6 @@ export async function iniciarSesion(correo, contrasena) {
     },
   });
 
-  // 6. Registrar apertura de sesión en la tabla Sesion
   const ahora = new Date();
   const sesion = await prisma.sesion.create({
     data: {
@@ -89,7 +85,6 @@ export async function iniciarSesion(correo, contrasena) {
     },
   });
 
-  // 7. Crear el token JWT incluyendo id_sesion y el campoId específico
   const payloadToken = {
     id: usuario[campoId],
     [campoId]: usuario[campoId],
@@ -100,7 +95,6 @@ export async function iniciarSesion(correo, contrasena) {
 
   const token = jwt.sign(payloadToken, JWT_SECRET, { expiresIn: '8h' });
 
-  // 8. Retornar los datos limpios (sin contraseña) y el token
   return {
     mensaje: 'Inicio de sesión exitoso',
     token,
@@ -115,7 +109,7 @@ export async function iniciarSesion(correo, contrasena) {
   };
 }
 
-// RF-T-02: Cerrar sesión
+// Cerrar sesión
 export async function cerrarSesion(idSesion) {
   if (!idSesion) {
     return { mensaje: 'Sesión cerrada' };

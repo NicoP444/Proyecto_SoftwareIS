@@ -1,24 +1,13 @@
 import prisma from "../config/prisma.js";
 import { ValidationError, NotFoundError } from "../utils/errores.js";
-
-// Las horas de Prisma vienen como Date: las pasamos a texto ("09:00") para compararlas fácil
-const aHora = (d) => d.toISOString().slice(11, 16);
-const aMinutos = (hhmm) =>
-  Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
-// Dos franjas se traslapan si una empieza antes de que la otra termine (y al revés)
-const seTraslapan = (iniA, finA, iniB, finB) => iniA < finB && finA > iniB;
-
-// Deja la dirección sin tildes, mayúsculas, puntuación ni espacios repetidos
-const normalizar = (texto) =>
-  texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-const mismaDireccion = (a, b) => normalizar(a) === normalizar(b);
+import {
+  aHora,
+  seTraslapaCon,
+  minutosEntre,
+  mismaDireccion,
+  franjaDe,
+  exigirEventoAbierto,
+} from "../utils/agenda.js";
 
 async function obtenerEvento(id_evento, id_dueno) {
   const evento = await prisma.evento.findFirst({
@@ -49,13 +38,9 @@ const reservasDelDia = (evento, ids_kit) =>
     },
   });
 
+// ¿El horario del evento se traslapa con el de otro evento?
 const chocaConEvento = (evento, otro) =>
-  seTraslapan(
-    aHora(evento.hora_inicio),
-    aHora(evento.hora_termino),
-    aHora(otro.hora_inicio),
-    aHora(otro.hora_termino),
-  );
+  seTraslapaCon(aHora(evento.hora_inicio), aHora(evento.hora_termino), otro);
 
 // ---------- Kits que ya tiene el evento ----------
 export const listarKitsEvento = async (id_evento, id_dueno) => {
@@ -65,7 +50,7 @@ export const listarKitsEvento = async (id_evento, id_dueno) => {
     select: {
       id_reserva: true,
       id_kit: true,
-      kit: { select: { nombre: true, nivel: true, estado: true } },
+      kit: { select: { nombre: true, nivel: true, estado: true, recargo_pct: true } },
       salida: { select: { id_salida: true } },
     },
     orderBy: { id_reserva: "asc" },
@@ -103,6 +88,7 @@ export const listarKitsDisponibles = async (id_evento, id_dueno) => {
       nombre: true,
       nivel: true,
       estado: true,
+      recargo_pct: true,
       equipos: {
         select: { codigo: true, categoria: true, estado: true },
         orderBy: { codigo: "asc" },
@@ -140,7 +126,7 @@ export const listarKitsDisponibles = async (id_evento, id_dueno) => {
     } else if (choques.has(k.id_kit)) {
       const otro = choques.get(k.id_kit);
       estado_franja = "OCUPADO";
-      motivo = `Ocupado en "${otro.tipo}" (${aHora(otro.hora_inicio)}–${aHora(otro.hora_termino)})`;
+      motivo = `Ocupado en "${otro.tipo}" (${franjaDe(otro)})`;
     } else if (k.estado === "EN_TERRENO") {
       estado_franja = "EN_TERRENO";
       motivo =
@@ -164,12 +150,7 @@ export const reservarKit = async (id_evento, { id_kit, id_dueno }) => {
   }
 
   const evento = await obtenerEvento(id_evento, id_dueno);
-  if (evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: ya no se pueden cambiar los kits",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(evento, "ya no se pueden cambiar los kits", "id_evento");
 
   const kit = await prisma.kit.findUnique({ where: { id_kit } });
   if (!kit) throw new NotFoundError("El kit no existe");
@@ -194,7 +175,7 @@ export const reservarKit = async (id_evento, { id_kit, id_dueno }) => {
   const choque = otras.find((o) => chocaConEvento(evento, o.evento));
   if (choque) {
     throw new ValidationError(
-      `El kit "${kit.nombre}" ya está reservado para "${choque.evento.tipo}" (${aHora(choque.evento.hora_inicio)}–${aHora(choque.evento.hora_termino)}) y se traslapa con este evento`,
+      `El kit "${kit.nombre}" ya está reservado para "${choque.evento.tipo}" (${franjaDe(choque.evento)}) y se traslapa con este evento`,
       "id_kit",
     );
   }
@@ -212,15 +193,14 @@ export const reservarKit = async (id_evento, { id_kit, id_dueno }) => {
     where: { id_dueno },
     select: { margen_traslado_min: true },
   });
-  const iniEvento = aMinutos(aHora(evento.hora_inicio));
-  const finEvento = aMinutos(aHora(evento.hora_termino));
   for (const o of otras) {
     if (mismaDireccion(o.evento.direccion, evento.direccion)) continue;
-    const iniOtro = aMinutos(aHora(o.evento.hora_inicio));
-    const finOtro = aMinutos(aHora(o.evento.hora_termino));
     // Ya sabemos que no se traslapan: el tiempo libre es lo que separa un evento del otro
-    const espera =
-      finOtro <= iniEvento ? iniEvento - finOtro : iniOtro - finEvento;
+    const espera = minutosEntre(
+      aHora(evento.hora_inicio),
+      aHora(evento.hora_termino),
+      o.evento,
+    );
     if (espera < margen_traslado_min) {
       advertencias.push(
         `Entre este evento y "${o.evento.tipo}" hay solo ${espera} min y están en direcciones distintas (el margen de traslado es de ${margen_traslado_min} min)`,
@@ -235,7 +215,7 @@ export const reservarKit = async (id_evento, { id_kit, id_dueno }) => {
       select: {
         id_reserva: true,
         id_kit: true,
-        kit: { select: { nombre: true, nivel: true, estado: true } },
+        kit: { select: { nombre: true, nivel: true, estado: true, recargo_pct: true } },
       },
     });
 
@@ -268,12 +248,7 @@ export const quitarKit = async (id_evento, id_reserva, id_dueno) => {
     },
   });
   if (!reserva) throw new NotFoundError("La reserva no existe");
-  if (reserva.evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: ya no se pueden cambiar los kits",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(reserva.evento, "ya no se pueden cambiar los kits", "id_evento");
   // Si el kit ya salió a terreno, quitarlo dejaría la salida huérfana
   if (reserva.salida) {
     throw new ValidationError(

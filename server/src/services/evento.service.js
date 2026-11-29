@@ -3,10 +3,13 @@ import { recalcularRemuneraciones } from "./remuneracion.service.js";
 import {
   validarFormatoAgenda,
   validarAgendaEvento,
+} from "./validacionesEvento.service.js";
+import {
   aFecha,
   aHora,
   hoyTexto,
-} from "./validacionesEvento.service.js";
+  exigirEventoAbierto,
+} from "../utils/agenda.js";
 import { ValidationError, NotFoundError } from "../utils/errores.js";
 
 const HORAS_LIMITE_ADELANTO = 5;
@@ -17,6 +20,80 @@ const CAMPOS_FINANCIEROS = [
   "gastos_estimados",
   "rentabilidad_final",
 ];
+
+// Lo que se muestra de cada cambio del historial (por evento y general)
+const DATOS_HISTORIAL = {
+  id_cambio: true,
+  fecha_hora: true,
+  tabla_afectada: true,
+  dato: true,
+  valor_anterior: true,
+  valor_nuevo: true,
+  motivo: true,
+  dueno: { select: { nombre: true } },
+  contador: { select: { nombre: true } },
+};
+
+// Limpia y valida los datos del formulario del evento. La usan crear (POST) y modificar (PUT).
+// Devuelve los datos listos para guardar, con la hora de inicio y término como Date.
+function prepararDatos(datos) {
+  const tipo = String(datos.tipo ?? "").trim();
+  const direccion = String(datos.direccion ?? "").trim();
+  const observaciones = String(datos.observaciones ?? "").trim() || null;
+  const precio = Number(datos.precio_acordado);
+  const idCliente = Number(datos.id_cliente);
+
+  if (!tipo) throw new ValidationError("Debe indicar el tipo de evento");
+  if (tipo.length > 40)
+    throw new ValidationError(
+      "El tipo de evento no puede superar los 40 caracteres",
+    );
+  if (!direccion)
+    throw new ValidationError("Debe indicar la dirección del evento");
+  if (direccion.length > 120)
+    throw new ValidationError(
+      "La dirección no puede superar los 120 caracteres",
+    );
+  if (observaciones && observaciones.length > 255) {
+    throw new ValidationError(
+      "Las observaciones no pueden superar los 255 caracteres",
+    );
+  }
+  if (!Number.isInteger(precio) || precio <= 0) {
+    throw new ValidationError(
+      "El precio debe ser un número entero mayor a cero (sin decimales)",
+    );
+  }
+  if (precio > 2000000000) {
+    throw new ValidationError("El precio no puede superar $2.000.000.000");
+  }
+  if (!Number.isInteger(idCliente) || idCliente <= 0) {
+    throw new ValidationError("Debe seleccionar un cliente");
+  }
+  validarFormatoAgenda(datos); // fecha y horas válidas, y término posterior al inicio
+
+  return {
+    tipo,
+    direccion,
+    observaciones,
+    precio,
+    idCliente,
+    inicio: new Date(`${datos.fecha}T${datos.hora_inicio}:00Z`),
+    termino: new Date(`${datos.fecha}T${datos.hora_termino}:00Z`),
+  };
+}
+
+// El cliente debe existir y ser del dueño
+async function verificarCliente(idCliente, idDueno) {
+  const cliente = await prisma.cliente.findFirst({
+    where: { id_cliente: idCliente, id_dueno: idDueno },
+  });
+  if (!cliente) throw new NotFoundError("El cliente no existe");
+}
+
+// Duración del evento en horas (RF-P1-04: desde 5 horas queda pendiente de adelanto)
+const duracionEnHoras = (inicio, termino) =>
+  (termino - inicio) / (1000 * 60 * 60);
 
 export async function listarEventos(usuario) {
   const eventos = await prisma.evento.findMany({
@@ -54,59 +131,20 @@ export async function listarEventos(usuario) {
 }
 
 export async function crearEvento(datos, idDueno) {
-  const tipo = String(datos.tipo ?? "").trim();
-  const direccion = String(datos.direccion ?? "").trim();
-  const observaciones = String(datos.observaciones ?? "").trim() || null;
-  const precio = Number(datos.precio_acordado);
-  const idCliente = Number(datos.id_cliente);
-
   // 1. Validaciones de los datos (las mismas del PUT)
-  if (!tipo) throw new ValidationError("Debe indicar el tipo de evento");
-  if (tipo.length > 40)
-    throw new ValidationError(
-      "El tipo de evento no puede superar los 40 caracteres",
-    );
-  if (!direccion)
-    throw new ValidationError("Debe indicar la dirección del evento");
-  if (direccion.length > 120)
-    throw new ValidationError(
-      "La dirección no puede superar los 120 caracteres",
-    );
-  if (observaciones && observaciones.length > 255) {
-    throw new ValidationError(
-      "Las observaciones no pueden superar los 255 caracteres",
-    );
-  }
-  if (!Number.isInteger(precio) || precio <= 0) {
-    throw new ValidationError(
-      "El precio debe ser un número entero mayor a cero (sin decimales)",
-    );
-  }
-  if (precio > 2000000000) {
-    throw new ValidationError("El precio no puede superar $2.000.000.000");
-  }
-  if (!Number.isInteger(idCliente) || idCliente <= 0) {
-    throw new ValidationError("Debe seleccionar un cliente");
-  }
-  validarFormatoAgenda(datos); // fecha y horas válidas, y término posterior al inicio
+  const { tipo, direccion, observaciones, precio, idCliente, inicio, termino } =
+    prepararDatos(datos);
   if (datos.fecha < hoyTexto())
     throw new ValidationError(
       "La fecha del evento no puede ser anterior a hoy",
     );
 
   // 2. El cliente debe existir y ser del dueño
-  const cliente = await prisma.cliente.findFirst({
-    where: { id_cliente: idCliente, id_dueno: idDueno },
-  });
-  if (!cliente) throw new NotFoundError("El cliente no existe");
-
-  const inicio = new Date(`${datos.fecha}T${datos.hora_inicio}:00Z`);
-  const termino = new Date(`${datos.fecha}T${datos.hora_termino}:00Z`);
+  await verificarCliente(idCliente, idDueno);
 
   // 3. Estado inicial según la duración (RF-P1-04)
-  const duracionHoras = (termino - inicio) / (1000 * 60 * 60);
   const estado =
-    duracionHoras >= HORAS_LIMITE_ADELANTO
+    duracionEnHoras(inicio, termino) >= HORAS_LIMITE_ADELANTO
       ? "PENDIENTE_ADELANTO"
       : "CONFIRMADO";
 
@@ -206,44 +244,10 @@ export async function eliminarEvento(id, motivo, idDueno) {
 
 export const actualizarEvento = async (id, datos, idDueno) => {
   const id_evento = Number(id);
-  const tipo = String(datos.tipo ?? "").trim();
-  const direccion = String(datos.direccion ?? "").trim();
-  const observaciones = String(datos.observaciones ?? "").trim() || null;
-  const precio = Number(datos.precio_acordado);
-  const idCliente = Number(datos.id_cliente);
 
-  // 1. Validaciones de los datos (las mismas del POST, más largos máximos y fecha/hora reales)
-  if (!tipo) throw new ValidationError("Debe indicar el tipo de evento");
-  if (tipo.length > 40)
-    throw new ValidationError(
-      "El tipo de evento no puede superar los 40 caracteres",
-    );
-  if (!direccion)
-    throw new ValidationError("Debe indicar la dirección del evento");
-  if (direccion.length > 120)
-    throw new ValidationError(
-      "La dirección no puede superar los 120 caracteres",
-    );
-  if (observaciones && observaciones.length > 255) {
-    throw new ValidationError(
-      "Las observaciones no pueden superar los 255 caracteres",
-    );
-  }
-  if (!Number.isInteger(precio) || precio <= 0) {
-    throw new ValidationError(
-      "El precio debe ser un número entero mayor a cero (sin decimales)",
-    );
-  }
-  if (precio > 2000000000) {
-    throw new ValidationError("El precio no puede superar $2.000.000.000");
-  }
-  if (!Number.isInteger(idCliente) || idCliente <= 0) {
-    throw new ValidationError("Debe seleccionar un cliente");
-  }
-  validarFormatoAgenda(datos); // fecha y horas válidas, y término posterior al inicio
-
-  const inicio = new Date(`${datos.fecha}T${datos.hora_inicio}:00Z`);
-  const termino = new Date(`${datos.fecha}T${datos.hora_termino}:00Z`);
+  // 1. Validaciones de los datos (las mismas del POST)
+  const { tipo, direccion, observaciones, precio, idCliente, inicio, termino } =
+    prepararDatos(datos);
 
   // 2. El evento debe existir y no estar cerrado
   const existente = await prisma.evento.findFirst({
@@ -252,11 +256,7 @@ export const actualizarEvento = async (id, datos, idDueno) => {
   if (!existente) {
     throw new NotFoundError("El evento no existe");
   }
-  if (existente.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: el evento ya no puede modificarse",
-    );
-  }
+  exigirEventoAbierto(existente, "el evento ya no puede modificarse");
   // Un evento realizado se puede corregir, pero no cambiar de día: la transmisión ya ocurrió
   if (
     existente.estado === "REALIZADO" &&
@@ -273,10 +273,7 @@ export const actualizarEvento = async (id, datos, idDueno) => {
     );
   }
 
-  const cliente = await prisma.cliente.findFirst({
-    where: { id_cliente: idCliente, id_dueno: idDueno },
-  });
-  if (!cliente) throw new NotFoundError("El cliente no existe");
+  await verificarCliente(idCliente, idDueno);
 
   // 3. Agenda, kits y personal: el cambio no puede romper lo ya comprometido
   const advertencias = await validarAgendaEvento(
@@ -303,7 +300,7 @@ export const actualizarEvento = async (id, datos, idDueno) => {
       `Los pagos registrados ($${pagado.toLocaleString("es-CL")}) superan el nuevo precio ($${precio.toLocaleString("es-CL")})`,
     );
   }
-  const duracionHoras = (termino - inicio) / (1000 * 60 * 60);
+  const duracionHoras = duracionEnHoras(inicio, termino);
   const estadoRecalculable = ["PENDIENTE_ADELANTO", "CONFIRMADO"].includes(
     existente.estado,
   );
@@ -397,17 +394,7 @@ export async function listarHistorialEvento(id, usuario) {
   return prisma.historialCambio.findMany({
     where: { id_evento: id },
     orderBy: { fecha_hora: "desc" },
-    select: {
-      id_cambio: true,
-      fecha_hora: true,
-      tabla_afectada: true,
-      dato: true,
-      valor_anterior: true,
-      valor_nuevo: true,
-      motivo: true,
-      dueno: { select: { nombre: true } },
-      contador: { select: { nombre: true } },
-    },
+    select: DATOS_HISTORIAL,
   });
 }
 
@@ -433,16 +420,6 @@ export async function listarHistorialGeneral(usuario, numeroEvento) {
     },
     orderBy: { fecha_hora: "desc" },
     take: 300,
-    select: {
-      id_cambio: true,
-      fecha_hora: true,
-      tabla_afectada: true,
-      dato: true,
-      valor_anterior: true,
-      valor_nuevo: true,
-      motivo: true,
-      dueno: { select: { nombre: true } },
-      contador: { select: { nombre: true } },
-    },
+    select: DATOS_HISTORIAL,
   });
 }

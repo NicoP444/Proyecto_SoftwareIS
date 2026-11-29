@@ -717,3 +717,48 @@ body:has(.modal-fondo) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* ---------- Ventana de confirmación (quitar rol) ----------
+   Reutiliza .modal-fondo y .modal (mismo color y desenfoque que los otros modales);
+   aquí solo se ajusta el tamaño y se pone por encima del modal de la ficha. */
+.modal-fondo-confirmar {
+  z-index: 60; /* encima del modal de la ficha (z-index: 50) */
+  align-items: center;
+}
+
+.modal-confirmar {
+  max-width: 420px;
+  margin: 0;
+  padding: 22px 24px;
+}
+
+.confirmar-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.confirmar-mensaje {
+  margin: 8px 0 20px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.confirmar-mensaje strong {
+  color: var(--texto);
+}
+
+.boton-peligro {
+  background: var(--rojo);
+  border-color: var(--rojo);
+}
+
+.boton-peligro:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+/* Porcentaje dentro del chip de rol */
+.chip-porcentaje {
+  font-weight: 600;
+  color: var(--primario);
+}

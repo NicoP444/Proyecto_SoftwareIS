@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-// Para comparar sin importar tildes ni mayúsculas ("futbol" encuentra "Partido de fútbol")
-const normalizar = (texto) =>
-  texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+import { normalizar } from "./ayudas.js"; // "futbol" encuentra "Partido de fútbol"
 
 /**
  * Campo de texto libre con sugerencias (tipos de evento, direcciones ya usadas).

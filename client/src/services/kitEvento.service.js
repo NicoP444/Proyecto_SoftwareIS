@@ -1,7 +1,4 @@
-import { pedir, obtenerUsuario } from "./http.js";
-
-// El back (validarDueno) pide id_dueno: es el id del usuario que inició sesión
-const idDueno = () => obtenerUsuario()?.id;
+import { pedir, idDueno } from "./http.js";
 
 // Kits que ya tiene el evento
 export const listarKitsEvento = (idEvento) =>

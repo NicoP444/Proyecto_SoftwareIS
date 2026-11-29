@@ -2,7 +2,7 @@ import prisma from '../config/prisma.js';
 import { ValidationError, NotFoundError } from '../utils/errores.js';
 import { calcularRentabilidad } from './rentabilidad.service.js';
 
-// Recalcula rentabilidad_final usando la función oficial RF-P7-09 (rentabilidad.service.js)
+// Recalcula rentabilidad_final usando la función en rentabilidad.service.js
 const recalcularRentabilidadEvento = async (tx, id_evento) => {
   if (!id_evento) return null;
 
@@ -300,7 +300,7 @@ export const corregirMontoMesCerradoService = async ({
       },
     });
 
-    // 2. Recalcular evento afectado usando la fórmula oficial RF-P7-09
+    // 2. Recalcular evento afectado usando la fórmula RF-P7-09
     await recalcularRentabilidadEvento(tx, idEventoAfectado);
 
     // 3. Recalcular todos los totales del mes cerrado en mes_contable

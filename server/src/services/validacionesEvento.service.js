@@ -1,51 +1,19 @@
 import prisma from "../config/prisma.js";
 import { ValidationError } from "../utils/errores.js";
+import {
+  HORA,
+  aHora,
+  aFecha,
+  fechaEsReal,
+  seTraslapaCon,
+  minutosEntre,
+  mismaDireccion,
+  cubreFecha,
+  franjaDe,
+} from "../utils/agenda.js";
 
 // Validaciones al MODIFICAR un evento (RF-P1-07): agenda, kits y personal.
 // Solo leen la base de datos: si algo no se puede, lanzan un Error; si algo solo hay que revisar, lo devuelven como advertencia.
-
-const FECHA = /^\d{4}-\d{2}-\d{2}$/; // AAAA-MM-DD
-const HORA = /^([01]\d|2[0-3]):[0-5]\d$/; // HH:MM real, de 00:00 a 23:59
-
-// Prisma entrega fechas y horas como Date: las pasamos a texto para compararlas fácil
-export const aHora = (d) => d.toISOString().slice(11, 16); // "09:00"
-export const aFecha = (d) => d.toISOString().slice(0, 10); // "2026-11-10"
-// Hoy como "AAAA-MM-DD" (sin toISOString, para que no se corra el día por la zona horaria)
-export const hoyTexto = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const aMinutos = (hhmm) =>
-  Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
-// Dos franjas se traslapan si una empieza antes de que la otra termine (y al revés)
-const seTraslapan = (iniA, finA, iniB, finB) => iniA < finB && finA > iniB;
-
-// Deja la dirección sin tildes, mayúsculas, puntuación ni espacios repetidos
-const normalizar = (texto) =>
-  texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-const mismaDireccion = (a, b) => normalizar(a) === normalizar(b);
-
-// ¿Algún bloque de disponibilidad del trabajador cubre la fecha del evento?
-// La disponibilidad se define solo por rango de fechas, sin horas.
-const cubreFecha = (bloques, fecha) =>
-  bloques.some(
-    (b) => aFecha(b.fecha_inicio) <= fecha && aFecha(b.fecha_termino) >= fecha,
-  );
-
-// true si "AAAA-MM-DD" es una fecha que existe. Rechaza "2026-02-31" (JS la pasaría al 3 de marzo)
-// y "2026-13-45" (sin este chequeo, toISOString() lanza un error y el servidor respondía 500)
-export const fechaEsReal = (fecha) => {
-  if (!FECHA.test(fecha ?? "")) return false;
-  const d = new Date(`${fecha}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === fecha;
-};
 
 // ---------- Agenda: la fecha y las horas deben existir y tener sentido ----------
 export function validarFormatoAgenda({ fecha, hora_inicio, hora_termino }) {
@@ -97,14 +65,9 @@ export async function validarAgendaEvento(evento, nueva, id_dueno) {
     select: { margen_traslado_min: true },
   });
 
-  // Minutos libres entre este evento (con la franja nueva) y otro evento del mismo día
-  const minutosEntre = (otro) => {
-    const iniOtro = aMinutos(aHora(otro.hora_inicio));
-    const finOtro = aMinutos(aHora(otro.hora_termino));
-    return finOtro <= aMinutos(nueva.hora_inicio)
-      ? aMinutos(nueva.hora_inicio) - finOtro
-      : iniOtro - aMinutos(nueva.hora_termino);
-  };
+  // ¿Otra reserva o asignación (o.evento) choca con la franja nueva?
+  const seTraslapaConNuevo = (o) =>
+    seTraslapaCon(nueva.hora_inicio, nueva.hora_termino, o.evento);
 
   // ---------- Kits reservados (RF-P1-05) ----------
   const reservas = await prisma.reservaKit.findMany({
@@ -147,20 +110,13 @@ export async function validarAgendaEvento(evento, nueva, id_dueno) {
         },
       },
     });
-    const seTraslapaConNuevo = (o) =>
-      seTraslapan(
-        nueva.hora_inicio,
-        nueva.hora_termino,
-        aHora(o.evento.hora_inicio),
-        aHora(o.evento.hora_termino),
-      );
 
     // Ningún kit reservado puede estar en otro evento que se traslape con el nuevo horario
     if (cambioHorario) {
       const choqueKit = otrasReservas.find(seTraslapaConNuevo);
       if (choqueKit) {
         throw new ValidationError(
-          `El kit "${choqueKit.kit.nombre}" ya está reservado para "${choqueKit.evento.tipo}" (${aHora(choqueKit.evento.hora_inicio)}–${aHora(choqueKit.evento.hora_termino)}) y se traslapa con el nuevo horario`,
+          `El kit "${choqueKit.kit.nombre}" ya está reservado para "${choqueKit.evento.tipo}" (${franjaDe(choqueKit.evento)}) y se traslapa con el nuevo horario`,
         );
       }
     }
@@ -179,7 +135,11 @@ export async function validarAgendaEvento(evento, nueva, id_dueno) {
         mismaDireccion(o.evento.direccion, nueva.direccion)
       )
         continue;
-      const espera = minutosEntre(o.evento);
+      const espera = minutosEntre(
+        nueva.hora_inicio,
+        nueva.hora_termino,
+        o.evento,
+      );
       if (espera < margen_traslado_min) {
         advertencias.push(
           `Kit "${o.kit.nombre}": entre este evento y "${o.evento.tipo}" hay solo ${espera} min y están en direcciones distintas (el margen de traslado es de ${margen_traslado_min} min)`,
@@ -233,17 +193,10 @@ export async function validarAgendaEvento(evento, nueva, id_dueno) {
     const susOtras = otras.filter((o) => o.id_trabajador === a.id_trabajador);
 
     // No puede quedar en dos eventos al mismo tiempo (esto sí impide guardar)
-    const choque = susOtras.find((o) =>
-      seTraslapan(
-        nueva.hora_inicio,
-        nueva.hora_termino,
-        aHora(o.evento.hora_inicio),
-        aHora(o.evento.hora_termino),
-      ),
-    );
+    const choque = susOtras.find(seTraslapaConNuevo);
     if (choque) {
       throw new ValidationError(
-        `${nombre} ya está asignado a "${choque.evento.tipo}" (${aHora(choque.evento.hora_inicio)}–${aHora(choque.evento.hora_termino)}) y se traslapa con el nuevo horario. Quítalo del evento o elige otro horario`,
+        `${nombre} ya está asignado a "${choque.evento.tipo}" (${franjaDe(choque.evento)}) y se traslapa con el nuevo horario. Quítalo del evento o elige otro horario`,
       );
     }
 
@@ -257,7 +210,11 @@ export async function validarAgendaEvento(evento, nueva, id_dueno) {
     // Margen de traslado: otro evento ese día en otra dirección con poco tiempo entre ambos
     for (const o of susOtras) {
       if (mismaDireccion(o.evento.direccion, nueva.direccion)) continue;
-      const espera = minutosEntre(o.evento);
+      const espera = minutosEntre(
+        nueva.hora_inicio,
+        nueva.hora_termino,
+        o.evento,
+      );
       if (espera < margen_traslado_min) {
         advertencias.push(
           `${nombre}: entre este evento y "${o.evento.tipo}" hay solo ${espera} min y están en direcciones distintas (el margen de traslado es de ${margen_traslado_min} min)`,

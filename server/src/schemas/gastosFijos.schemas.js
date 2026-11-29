@@ -4,11 +4,12 @@ const TIENE_LETRAS_REGEX = /[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/;
 
 export const validarPeriodoQuery = (query) => {
   const ahora = new Date();
+  const anioActual = ahora.getFullYear();
   const anioNum = query.anio !== undefined && query.anio !== '' ? Number(query.anio) : ahora.getFullYear();
   const mesNum = query.mes !== undefined && query.mes !== '' ? Number(query.mes) : ahora.getMonth() + 1;
 
-  if (!Number.isInteger(anioNum) || anioNum < 2000 || anioNum > 2100) {
-    throw new ValidationError('El año debe ser un entero válido entre 2000 y 2100', 'anio');
+  if (!Number.isInteger(anioNum) || anioNum < 2000 || anioNum > anioActual) {
+    throw new ValidationError(`El año debe ser un entero válido entre 2000 y ${anioActual}`, 'anio');
   }
   if (!Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) {
     throw new ValidationError('El mes debe ser un entero entre 1 y 12', 'mes');
@@ -20,19 +21,20 @@ export const validarPeriodoQuery = (query) => {
 export const validarCrearGastoFijo = (body) => {
   const { anio, mes, descripcion, monto, evidencia, id_contador } = body;
 
-  const anioNum = Number(anio);
-  if (anio === undefined || anio === null || anio === '' || !Number.isInteger(anioNum) || anioNum < 2000 || anioNum > 2100) {
-    throw new ValidationError('El año es obligatorio y debe estar entre 2000 y 2100', 'anio');
-  }
+  const ahora = new Date();
+  const anioActual = ahora.getFullYear();
+  const mesActual = ahora.getMonth() + 1;
 
+const anioNum = Number(anio);
+  if (anio === undefined || anio === null || anio === '' || !Number.isInteger(anioNum) || anioNum < 2000 || anioNum > anioActual) {
+    throw new ValidationError(`El año es obligatorio y debe estar entre 2000 y ${anioActual}`, 'anio');
+  }
   const mesNum = Number(mes);
   if (mes === undefined || mes === null || mes === '' || !Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) {
     throw new ValidationError('El mes es obligatorio y debe ser un número entre 1 y 12', 'mes');
   }
 
-  const ahora = new Date();
-  const anioActual = ahora.getFullYear();
-  const mesActual = ahora.getMonth() + 1;
+  
   if (anioNum !== anioActual || mesNum !== mesActual) {
     throw new ValidationError(
       `Solo se pueden registrar gastos fijos en el período actual (${String(mesActual).padStart(2, '0')}/${anioActual})`,

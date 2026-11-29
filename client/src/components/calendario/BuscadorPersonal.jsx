@@ -7,6 +7,7 @@ import {
   listarAsignaciones,
   asignarTrabajador,
 } from "../../services/asignacion.service.js";
+import { normalizar, plata } from "./ayudas.js";
 
 // Cómo se muestra cada estado y si se puede asignar (las reglas son las mismas del back):
 //  - Disponible: se asigna sin avisos.
@@ -63,8 +64,6 @@ function motivoDe(t, estado) {
   return null;
 }
 
-const plata = (n) => "$" + Number(n).toLocaleString("es-CL");
-
 // Comisión total si se agrega a alguien con un rol: lo que ya hay + el % referencial del rol.
 // Los topes vienen del back (resumen de comisiones), así la regla vive en un solo lugar.
 function proyectarComision(comisiones, porcentajeRol) {
@@ -81,14 +80,6 @@ function proyectarComision(comisiones, porcentajeRol) {
   const quedaMonto = Math.round((comisiones.precio_acordado * quedaPct) / 100);
   return { total, nivel, quedaPct, quedaMonto };
 }
-
-// Para buscar sin importar tildes ni mayúsculas ("matias" encuentra a "Matías")
-const normalizar = (texto) =>
-  texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
 
 /**
  * Asignación de personal a un evento (RF-P1-03 y RF-P3-01).

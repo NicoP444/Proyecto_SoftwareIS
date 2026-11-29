@@ -8,6 +8,9 @@ export function obtenerUsuario() {
   return guardado ? JSON.parse(guardado) : null;
 }
 
+// Id del usuario que inició sesión: los services lo mandan como id_dueno (lo pide validarDueno en el back)
+export const idDueno = () => obtenerUsuario()?.id;
+
 // Cabeceras con el token, para los services que usan fetch directo
 export function cabecerasAuth(extra = {}) {
   const token = localStorage.getItem('token');
@@ -27,7 +30,6 @@ export function revisarSesion(respuesta) {
 export async function pedir(ruta, opciones = {}) {
   const headers = { 'Content-Type': 'application/json' };
 
-  // Si hay sesión, enviamos el token
   const token = localStorage.getItem('token');
   if (token) headers.Authorization = 'Bearer ' + token;
 
@@ -39,7 +41,14 @@ export async function pedir(ruta, opciones = {}) {
 
   revisarSesion(respuesta);
 
-  const datos = await respuesta.json();
+  // Leemos como texto: si viene vacío (ej. 204 al eliminar) usamos {}
+  const texto = await respuesta.text();
+  let datos = {};
+  try {
+    datos = texto ? JSON.parse(texto) : {};
+  } catch {
+    datos = {}; // la respuesta no era JSON
+  }
 
   if (!respuesta.ok) {
     throw new Error(datos.mensaje || 'Ocurrió un error');

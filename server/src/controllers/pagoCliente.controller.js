@@ -1,14 +1,16 @@
 import { manejarError } from "../utils/errores.js";
 import { listarPagos, registrarPago } from "../services/pagoCliente.service.js";
 
+// RF-P1-09: GET /api/pagos-cliente/evento/:id
 export const listar = async (req, res) => {
   try {
-    res.json(await listarPagos(Number(req.params.id), req.user.id_dueno));
+    return res.json(await listarPagos(Number(req.params.id), req.user.id_dueno));
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
 };
 
+// RF-P1-09 y RF-P1-10: POST /api/pagos-cliente/evento/:id
 export const registrar = async (req, res) => {
   try {
     const resultado = await registrarPago(Number(req.params.id), req.body);
@@ -21,8 +23,8 @@ export const registrar = async (req, res) => {
       });
     }
 
-    res.status(201).json(resultado);
+    return res.status(201).json(resultado);
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
 };

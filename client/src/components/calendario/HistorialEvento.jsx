@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { listarHistorialEvento } from "../../services/evento.service.js";
+import { fechaCorta, plata } from "./ayudas.js";
 
 // Nombres legibles de los campos que se guardan en "dato" (evento #5: precio_acordado)
 const CAMPOS = {
@@ -32,7 +33,6 @@ const TIPOS_PAGO = { ADELANTO: "Adelanto", SALDO: "Saldo", PAGO_TOTAL: "Pago tot
 const MONTOS = ["precio_acordado", "gastos_estimados", "rentabilidad_final"];
 const MOTIVO_GENERICO = "Modificación del evento"; // el que pone el back si no se escribió motivo
 
-const plata = (n) => "$" + Number(n).toLocaleString("es-CL");
 const claveCampo = (dato) => String(dato).split(": ").slice(1).join(": ") || dato;
 const numeroEventoDe = (dato) => String(dato).match(/evento #(\d+)/)?.[1] ?? "—";
 
@@ -42,7 +42,7 @@ function valorDe(campo, v) {
   if (ESTADOS[v]) return ESTADOS[v];
   if (MONTOS.includes(campo) && /^-?\d+$/.test(v)) return plata(v);
   if (campo === "fecha" && /^\d{4}-\d{2}-\d{2}$/.test(v))
-    return v.split("-").reverse().join("/");
+    return fechaCorta(v);
   if (campo === "pago del cliente") {
     const [tipo, monto] = v.split(" ");
     return `${TIPOS_PAGO[tipo] ?? tipo} ${plata(monto)}`;

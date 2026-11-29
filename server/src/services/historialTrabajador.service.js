@@ -1,7 +1,7 @@
 import prisma from '../config/prisma.js';
 import { NotFoundError } from '../utils/errores.js';
 
-// RF-P7-11: eventos en que participó un trabajador (solo lectura)
+
 export const historialDeTrabajador = async (id_trabajador) => {
   const trabajador = await prisma.trabajador.findUnique({
     where: { id_trabajador },

@@ -10,7 +10,8 @@ import {
 //seccion de gastos
 //Componente funcional
 export default function PanelGastos({ idEvento, idContador, puedeEditar }) {
-  const [gastos, setGastos] = useState([]); // Manejos de estado
+  // estados hooks
+  const [gastos, setGastos] = useState([]);
   const [trabajadores, setTrabajadores] = useState([]);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -73,7 +74,9 @@ export default function PanelGastos({ idEvento, idContador, puedeEditar }) {
         {/*Lista de gastos, si no hay longitud, mostramos un mensaje*/}
         {gastos.length === 0 ? (
           <p className="fin-vacio">No hay gastos registrados para este evento</p>
-        ) : (
+        )
+        
+        : (
           <div className="fin-grid">
             {gastos.map((g) => (
               <article key={g.id_gasto} className="fin-card">
@@ -88,10 +91,15 @@ export default function PanelGastos({ idEvento, idContador, puedeEditar }) {
 
                 <div className="fin-detalle">
                   <span>{formatearFecha(g.fecha)}</span>
+                  
+                  {/*Si es movilizacion*/}
                   {g.tipo_gasto === 'MOVILIZACION' && <span>{g.origen} → {g.destino}</span>}
                   {g.descripcion && <span>{g.descripcion}</span>}
                 </div>
 
+
+
+                 {/*EVIDENCIA */} 
                 <div className="fin-card-pie">
                   <a className="fin-enlace" href={urlEvidencia(g.evidencia)} target="_blank" rel="noreferrer">
                     <Paperclip size={14} /> Evidencia
@@ -118,6 +126,7 @@ export default function PanelGastos({ idEvento, idContador, puedeEditar }) {
         )}
       </section>
 
+      
       <Modal abierto={Boolean(modal)} onCerrar={() => setModal(null)} titulo={modal?.gasto ? 'Editar gasto' : 'Registrar gasto'}>
         {modal && (
           <FormularioGasto
@@ -129,6 +138,8 @@ export default function PanelGastos({ idEvento, idContador, puedeEditar }) {
         )}
       </Modal>
 
+        
+      {/*Modal, pregunta si va a eliminar...*/}
       <Modal abierto={Boolean(eliminar)} onCerrar={() => setEliminar(null)} titulo="Eliminar gasto">
         {eliminar && (
           <form className="fin-form" onSubmit={confirmarEliminar}>

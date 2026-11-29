@@ -10,14 +10,6 @@ import { ESTADOS, nombreCompleto, rolesDe } from '../components/trabajadores/ayu
 import { actualizarRol, crearRol, crearTrabajador, listarRoles, listarTrabajadores } from '../services/personalServicio.js';
 import '../styles/Trabajadores.css';
 
-// Cuadros de arriba. Al hacer clic filtran por ese estado.
-const RESUMEN = [
-  { estado: '', texto: 'Total personal', icono: Users, color: 'azul' },
-  { estado: 'activo', texto: 'Activos', icono: UserCheck, color: 'verde' },
-  { estado: 'licencia', texto: 'Con licencia', icono: UserMinus, color: 'naranjo' },
-  { estado: 'inactivo', texto: 'Inactivos', icono: UserX, color: 'rojo' },
-];
-
 export default function Trabajadores() {
   // Datos que vienen del back
   const [trabajadores, setTrabajadores] = useState([]);
@@ -25,7 +17,7 @@ export default function Trabajadores() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
 
-  // Filtros
+  // Filtros (lo que ingresa el usuario)
   const [busqueda, setBusqueda] = useState('');
   const [filtroRol, setFiltroRol] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('');
@@ -38,6 +30,7 @@ export default function Trabajadores() {
   // Cambia cada vez que se guarda algo, para que las tarjetas se actualicen
   const [version, setVersion] = useState(0);
 
+  // pide al servidor los trabajadores y los roles al mismo tiempo
   async function cargarDatos() {
     try {
       setError('');
@@ -51,10 +44,12 @@ export default function Trabajadores() {
     }
   }
 
+  // se cargan los datos una sola vez, al entrar a la página
   useEffect(() => {
     cargarDatos();
   }, []);
 
+  // se ejecuta cuando la ficha guarda algo
   function alCambiar() {
     cargarDatos();
     setVersion(version + 1);
@@ -88,61 +83,110 @@ export default function Trabajadores() {
 
   const trabajadorAbierto = trabajadores.find((t) => t.id_trabajador === idAbierto);
 
+  // cuenta los trabajadores de un estado ('' = todos)
   function contar(estado) {
     return estado ? trabajadores.filter((t) => t.estado === estado).length : trabajadores.length;
   }
 
   return (
     <div>
-      {/* Título y botones */}
+      {/* ===== Título y botones ===== */}
       <div className="encabezado">
         <div>
           <h1>Personal</h1>
           <p>Roles, comisión y disponibilidad del equipo</p>
         </div>
         <div className="encabezado-botones">
+
+          
+          {/* Botón gestionar rol */}
           <button type="button" className="boton boton-secundario" onClick={() => setRolEditando(null)}>
             <Tags size={18} /> Gestionar rol
           </button>
+
+          {/* Botón añadir trabajador */}
           <button type="button" className="boton boton-principal" onClick={() => setCreandoTrabajador(true)}>
             <Plus size={18} /> Añadir trabajador
           </button>
         </div>
       </div>
 
-      {/* Resumen por estado (también sirve de filtro) */}
+      {/* ===== Resumen por estado (también sirve de filtro) ===== */}
       <div className="indicadores">
-        {RESUMEN.map(({ estado, texto, icono: Icono, color }) => (
-          <button
-            key={texto}
-            type="button"
-            className={`indicador ${color} clickeable ${filtroEstado === estado ? 'seleccionado' : ''}`}
-            onClick={() => setFiltroEstado(estado)}
-          >
-            <span className="indicador-titulo">
-              <Icono size={16} /> {texto}
-            </span>
-            <strong className="indicador-valor">{contar(estado)}</strong>
-          </button>
-        ))}
+        {/* Cuadro 1: total personal */}
+        <button
+          type="button"
+          className={`indicador azul clickeable ${filtroEstado === '' ? 'seleccionado' : ''}`}
+          onClick={() => setFiltroEstado('')}
+        >
+          <span className="indicador-titulo">
+            <Users size={16} /> Total personal
+          </span>
+          <strong className="indicador-valor">{contar('')}</strong>
+        </button>
+
+        {/* Cuadro 2: activos */}
+        <button
+          type="button"
+          className={`indicador verde clickeable ${filtroEstado === 'activo' ? 'seleccionado' : ''}`}
+          onClick={() => setFiltroEstado('activo')}
+        >
+          <span className="indicador-titulo">
+            <UserCheck size={16} /> Activos
+          </span>
+          <strong className="indicador-valor">{contar('activo')}</strong>
+        </button>
+
+        {/* Cuadro 3: con licencia */}
+        <button
+          type="button"
+          className={`indicador naranjo clickeable ${filtroEstado === 'licencia' ? 'seleccionado' : ''}`}
+          onClick={() => setFiltroEstado('licencia')}
+        >
+          <span className="indicador-titulo">
+            <UserMinus size={16} /> Con licencia
+          </span>
+          <strong className="indicador-valor">{contar('licencia')}</strong>
+        </button>
+
+        {/* Cuadro 4: inactivos */}
+        <button
+          type="button"
+          className={`indicador rojo clickeable ${filtroEstado === 'inactivo' ? 'seleccionado' : ''}`}
+          onClick={() => setFiltroEstado('inactivo')}
+        >
+          <span className="indicador-titulo">
+            <UserX size={16} /> Inactivos
+          </span>
+          <strong className="indicador-valor">{contar('inactivo')}</strong>
+        </button>
       </div>
 
-      {/* Filtros */}
+      {/* ===== Filtros (inputs del usuario) ===== */}
       <div className="filtros">
+        {/* Input de búsqueda por nombre */}
         <div className="buscador">
           <Search size={18} />
           <input
             className="input"
             type="search"
+            name="busqueda"
             placeholder="Buscar por nombre"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             aria-label="Buscar trabajador"
           />
         </div>
+
+        {/* Select de rol */}
         <div className="campo">
           <label htmlFor="filtro-rol">Filtrar por rol</label>
-          <select id="filtro-rol" value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)}>
+          <select
+            id="filtro-rol"
+            name="filtroRol"
+            value={filtroRol}
+            onChange={(e) => setFiltroRol(e.target.value)}
+          >
             <option value="">Todos los roles</option>
             {roles.map((rol) => (
               <option key={rol.id_rol} value={rol.id_rol}>
@@ -151,9 +195,16 @@ export default function Trabajadores() {
             ))}
           </select>
         </div>
+
+        {/* Select de estado */}
         <div className="campo">
           <label htmlFor="filtro-estado">Filtrar por estado</label>
-          <select id="filtro-estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+          <select
+            id="filtro-estado"
+            name="filtroEstado"
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+          >
             <option value="">Todos los estados</option>
             {ESTADOS.map((estado) => (
               <option key={estado.valor} value={estado.valor}>
@@ -164,10 +215,10 @@ export default function Trabajadores() {
         </div>
       </div>
 
-      {/* Lista de trabajadores */}
+      {/* ===== Lista de trabajadores ===== */}
       <section className="panel">
         <div className="panel-cabecera">
-          <h2>Equipo</h2>
+          <h2>Personal</h2>
           <span>
             {filtrados.length} de {trabajadores.length}
           </span>
@@ -179,12 +230,19 @@ export default function Trabajadores() {
 
         <div className="grilla">
           {filtrados.map((t) => (
-            <TarjetaTrabajador key={t.id_trabajador} trabajador={t} version={version} onAbrir={() => setIdAbierto(t.id_trabajador)} />
+            <TarjetaTrabajador
+              key={t.id_trabajador}
+              trabajador={t}
+              version={version}
+              onAbrir={() => setIdAbierto(t.id_trabajador)}
+            />
           ))}
         </div>
       </section>
 
-      {/* Ventanas */}
+      {/* ===== Ventanas ===== */}
+
+      {/* Ventana: ficha del trabajador */}
       <Modal abierto={Boolean(trabajadorAbierto)} onCerrar={() => setIdAbierto(null)} titulo="Ficha del trabajador" ancho="amplio">
         {trabajadorAbierto && (
           <>
@@ -204,13 +262,23 @@ export default function Trabajadores() {
         )}
       </Modal>
 
+      {/* Ventana: añadir trabajador */}
       <Modal abierto={creandoTrabajador} onCerrar={() => setCreandoTrabajador(false)} titulo="Añadir trabajador">
-        <FormularioTrabajador textoBoton="Crear trabajador" onGuardar={guardarTrabajadorNuevo} onCancelar={() => setCreandoTrabajador(false)} />
+        <FormularioTrabajador
+          textoBoton="Crear trabajador"
+          onGuardar={guardarTrabajadorNuevo}
+          onCancelar={() => setCreandoTrabajador(false)}
+        />
       </Modal>
 
-      {/* Crear y modificar roles en un solo formulario */}
+      {/* Ventana: crear y modificar roles en un solo formulario */}
       <Modal abierto={rolEditando !== undefined} onCerrar={() => setRolEditando(undefined)} titulo="Roles de trabajo">
-        <FormularioRol roles={roles} rolInicial={rolEditando} onGuardar={guardarRol} onCancelar={() => setRolEditando(undefined)} />
+        <FormularioRol
+          roles={roles}
+          rolInicial={rolEditando}
+          onGuardar={guardarRol}
+          onCancelar={() => setRolEditando(undefined)}
+        />
       </Modal>
     </div>
   );

@@ -1,6 +1,10 @@
 import prisma from "../config/prisma.js";
 import { ValidationError, NotFoundError } from "../utils/errores.js";
-import { hoyTexto, fechaEsReal } from "./validacionesEvento.service.js";
+import {
+  hoyTexto,
+  fechaEsReal,
+  exigirEventoAbierto,
+} from "../utils/agenda.js";
 
 const TIPOS_PAGO = ["ADELANTO", "SALDO", "PAGO_TOTAL"];
 const NOMBRE_TIPO = { SALDO: "saldo", PAGO_TOTAL: "pago total" };
@@ -108,12 +112,7 @@ export async function registrarPago(
     const pagadoDespues = pagadoAntes + montoNum;
 
     // Con la jornada cerrada los montos del evento quedan fijos
-    if (evento.estado === "CERRADO") {
-      throw new ValidationError(
-        "La jornada está cerrada: ya no se pueden registrar pagos",
-        "id_evento",
-      );
-    }
+    exigirEventoAbierto(evento, "ya no se pueden registrar pagos", "id_evento");
 
     // "Pago total" solo sirve si aún no hay pagos; "saldo" y "pago total" deben cubrir lo que falta
     const saldo = Math.max(evento.precio_acordado - pagadoAntes, 0);

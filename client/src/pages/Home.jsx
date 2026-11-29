@@ -25,10 +25,12 @@ export default function Home() {
       {/* Eventos por Finalizar */}
       {rol === "DUENO" && <EventosPendientesCierre />}
 
-      {/* Transmisiones y auspiciadores */}
-      <section className="panels-row">
-        {(rol === "DUENO" || rol === "CONTADOR") && <AuspiciadoresPorCobrar />}
-      </section>
+      {/* Transmisiones y auspiciadores (solo si hay algo que mostrar, para no dejar una fila vacía) */}
+      {(rol === "DUENO" || rol === "CONTADOR") && (
+        <section className="panels-row">
+          <AuspiciadoresPorCobrar />
+        </section>
+      )}
     </div>
   );
 }

@@ -38,6 +38,14 @@ import MargenTraslado from "../components/calendario/MargenTraslado";
 import MenuHerramientas from "../components/calendario/MenuHerramientas";
 import ResumenIncidentesEvento from "../components/incidentes/ResumenIncidentesEvento";
 import { obtenerUsuario } from "../services/http.js";
+import {
+  clave,
+  claveDe,
+  desdeClave,
+  fechaCorta,
+  horaDe,
+  plata,
+} from "../components/calendario/ayudas.js";
 import "../styles/Calendario.css";
 
 const MESES = [
@@ -94,21 +102,18 @@ const RESUMEN = [
 ];
 
 // ---------- Funciones de ayuda ----------
+// (las de fechas, horas y plata que comparten otros componentes están en calendario/ayudas.js)
 
-// Date -> "2026-11-05" (sin toISOString, para que no se corra el día por zona horaria)
-function clave(fecha) {
-  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
-  const dia = String(fecha.getDate()).padStart(2, "0");
-  return `${fecha.getFullYear()}-${mes}-${dia}`;
-}
+// Texto y clase CSS de un estado (si llega uno desconocido, se ve como "cerrado")
+const claseEstado = (estado) => ESTADOS[estado]?.clase ?? "cerrado";
+const textoEstado = (estado) => ESTADOS[estado]?.texto ?? estado;
 
-// El back manda "2026-11-05T00:00:00.000Z": nos quedamos con los 10 primeros caracteres
-const claveDe = (evento) => String(evento.fecha).slice(0, 10);
+// Valores distintos ya usados en un campo de los eventos (ej: direcciones), ordenados
+const valoresUsados = (eventos, campo) =>
+  [...new Set(eventos.map((c) => c[campo]).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 
-// El back manda "1970-01-01T09:00:00.000Z": nos quedamos con "09:00"
-const horaDe = (valor) => (valor ? String(valor).slice(11, 16) : "");
-
-const plata = (n) => "$" + Number(n).toLocaleString("es-CL");
 const sumarDias = (fecha, n) =>
   new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + n);
 
@@ -127,6 +132,22 @@ function celdasDelMes(anio, mes) {
 function diasDeSemana(fecha) {
   const lunes = sumarDias(fecha, -((fecha.getDay() + 6) % 7));
   return Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
+}
+
+// Un dato del resumen del evento: icono, título y valor
+// "ancho": ocupa toda la fila (para textos largos como la dirección)
+function Dato({ icono: Icono, titulo, ancho = false, children }) {
+  return (
+    <div className={`cal-dato ${ancho ? "cal-dato-ancho" : ""}`}>
+      <span className="cal-dato-icono">
+        <Icono />
+      </span>
+      <div>
+        <small>{titulo}</small>
+        <strong>{children}</strong>
+      </div>
+    </div>
+  );
 }
 
 export default function Calendario() {
@@ -217,25 +238,7 @@ export default function Calendario() {
     }
   }
 
-  // RF-P1-07: guarda los cambios y deja el detalle abierto con los datos nuevos
-  async function guardarEdicion(datos) {
-    const respuesta = await modificarEvento(eventoAbierto.id_evento, datos);
-    setEditando(false);
-    setVersionFin((v) => v + 1);
-    const lista = await listarEventos().catch(() => null);
-    if (lista) {
-      setEventos(lista);
-      setEventoAbierto(
-        lista.find((c) => c.id_evento === eventoAbierto.id_evento) ?? null,
-      );
-    }
-    setAvisosEdicion(respuesta.advertencias ?? []);
-    // Llevamos el calendario a la nueva fecha del evento
-    const [a, m, d] = datos.fecha.split("-").map(Number);
-    setFechaBase(new Date(a, m - 1, d));
-  }
-
-  // Después de registrar un pago: recarga el calendario y deja el detalle con el estado nuevo
+  // Después de registrar un pago o modificar: recarga el calendario y deja el detalle con el estado nuevo
   async function refrescarDetalle() {
     setVersionFin((v) => v + 1);
     const lista = await listarEventos().catch(() => null);
@@ -247,13 +250,20 @@ export default function Calendario() {
     }
   }
 
+  // RF-P1-07: guarda los cambios y deja el detalle abierto con los datos nuevos
+  async function guardarEdicion(datos) {
+    const respuesta = await modificarEvento(eventoAbierto.id_evento, datos);
+    setEditando(false);
+    await refrescarDetalle();
+    setAvisosEdicion(respuesta.advertencias ?? []);
+    setFechaBase(desdeClave(datos.fecha)); // llevamos el calendario a la nueva fecha del evento
+  }
+
   async function guardarEvento(datos) {
     await crearEvento(datos);
     setCreando(false);
     await cargarDatos();
-    // Llevamos el calendario a la fecha del evento recién creado
-    const [a, m, d] = datos.fecha.split("-").map(Number);
-    setFechaBase(new Date(a, m - 1, d));
+    setFechaBase(desdeClave(datos.fecha)); // llevamos el calendario a la fecha del evento recién creado
   }
 
   const anio = fechaBase.getFullYear();
@@ -265,20 +275,11 @@ export default function Calendario() {
   const claves = dias.map(clave);
   // Direcciones ya usadas, para sugerirlas al crear un evento
   const direcciones = useMemo(
-    () =>
-      [...new Set(eventos.map((c) => c.direccion).filter(Boolean))].sort(
-        (a, b) => a.localeCompare(b),
-      ),
+    () => valoresUsados(eventos, "direccion"),
     [eventos],
   );
   // Tipos de evento ya usados, para sugerirlos al crear o modificar
-  const tipos = useMemo(
-    () =>
-      [...new Set(eventos.map((c) => c.tipo).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
-    [eventos],
-  );
+  const tipos = useMemo(() => valoresUsados(eventos, "tipo"), [eventos]);
 
   const delPeriodo = useMemo(
     () =>
@@ -484,8 +485,8 @@ export default function Calendario() {
                       <button
                         key={c.id_evento}
                         type="button"
-                        className={`cal-evento ${ESTADOS[c.estado]?.clase ?? "cerrado"}`}
-                        title={`#${c.id_evento} · ${c.tipo} · ${c.cliente?.nombre ?? ""} · ${c.direccion} · ${ESTADOS[c.estado]?.texto ?? c.estado}`}
+                        className={`cal-evento ${claseEstado(c.estado)}`}
+                        title={`#${c.id_evento} · ${c.tipo} · ${c.cliente?.nombre ?? ""} · ${c.direccion} · ${textoEstado(c.estado)}`}
                         onClick={(ev) => {
                           ev.stopPropagation(); // que no abra también "Nuevo evento"
                           setEventoAbierto(c);
@@ -539,10 +540,8 @@ export default function Calendario() {
               <div className="cal-tarjeta-titulo">
                 <h3>{e.tipo}</h3>
                 <span className="cal-id">#{e.id_evento}</span>
-                <span
-                  className={`chip-cal ${ESTADOS[e.estado]?.clase ?? "cerrado"}`}
-                >
-                  {ESTADOS[e.estado]?.texto ?? e.estado}
+                <span className={`chip-cal ${claseEstado(e.estado)}`}>
+                  {textoEstado(e.estado)}
                 </span>
               </div>
               {puedeModificar && e.estado !== "CERRADO" && (
@@ -598,57 +597,24 @@ export default function Calendario() {
             {pestana === "resumen" && (
               <>
                 <div className="cal-datos">
-                  <div className="cal-dato">
-                    <span className="cal-dato-icono">
-                      <CalendarDays />
-                    </span>
-                    <div>
-                      <small>Fecha</small>
-                      <strong>
-                        {claveDe(e).split("-").reverse().join("/")}
-                      </strong>
-                    </div>
-                  </div>
-                  <div className="cal-dato">
-                    <span className="cal-dato-icono">
-                      <Clock />
-                    </span>
-                    <div>
-                      <small>Horario</small>
-                      <strong>
-                        {horaDe(e.hora_inicio)} – {horaDe(e.hora_termino)}
-                      </strong>
-                    </div>
-                  </div>
-                  <div className="cal-dato">
-                    <span className="cal-dato-icono">
-                      <MapPin />
-                    </span>
-                    <div>
-                      <small>Dirección</small>
-                      <strong>{e.direccion}</strong>
-                    </div>
-                  </div>
-                  <div className="cal-dato">
-                    <span className="cal-dato-icono">
-                      <UserCheck />
-                    </span>
-                    <div>
-                      <small>Cliente</small>
-                      <strong>{e.cliente?.nombre ?? "—"}</strong>
-                    </div>
-                  </div>
+                  <Dato icono={CalendarDays} titulo="Fecha">
+                    {fechaCorta(claveDe(e))}
+                  </Dato>
+                  <Dato icono={Clock} titulo="Horario">
+                    {horaDe(e.hora_inicio)} – {horaDe(e.hora_termino)}
+                  </Dato>
+                  <Dato icono={UserCheck} titulo="Cliente">
+                    {e.cliente?.nombre ?? "—"}
+                  </Dato>
                   {verFinanzas && (
-                    <div className="cal-dato">
-                      <span className="cal-dato-icono">
-                        <Wallet />
-                      </span>
-                      <div>
-                        <small>Precio acordado</small>
-                        <strong>{plata(e.precio_acordado)}</strong>
-                      </div>
-                    </div>
+                    <Dato icono={Wallet} titulo="Precio acordado">
+                      {plata(e.precio_acordado)}
+                    </Dato>
                   )}
+                  {/* La dirección va en su propia fila: si es larga no agranda las otras tarjetas */}
+                  <Dato icono={MapPin} titulo="Dirección" ancho>
+                    {e.direccion}
+                  </Dato>
                 </div>
 
                 {e.observaciones && (
@@ -909,14 +875,14 @@ export default function Calendario() {
       <Modal
         abierto={Boolean(diaAbierto)}
         onCerrar={() => setDiaAbierto(null)}
-        titulo={`Eventos del ${diaAbierto ? diaAbierto.split("-").reverse().join("/") : ""}`}
+        titulo={`Eventos del ${diaAbierto ? fechaCorta(diaAbierto) : ""}`}
       >
         <div className="cal-dia-lista">
           {(porDia[diaAbierto] ?? []).map((c) => (
             <button
               key={c.id_evento}
               type="button"
-              className={`cal-evento ${ESTADOS[c.estado]?.clase ?? "cerrado"}`}
+              className={`cal-evento ${claseEstado(c.estado)}`}
               onClick={() => {
                 setDiaAbierto(null);
                 setEventoAbierto(c);
@@ -929,7 +895,7 @@ export default function Calendario() {
               <small>{c.cliente?.nombre}</small>
               <small>{c.direccion}</small>
               <small>
-                #{c.id_evento} · {ESTADOS[c.estado]?.texto ?? c.estado}
+                #{c.id_evento} · {textoEstado(c.estado)}
               </small>
             </button>
           ))}

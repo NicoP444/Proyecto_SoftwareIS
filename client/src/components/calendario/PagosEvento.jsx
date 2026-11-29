@@ -4,9 +4,8 @@ import {
   listarPagosCliente,
   registrarPagoCliente,
 } from "../../services/pagoCliente.service.js";
+import { fechaCorta, hoyLocal, plata } from "./ayudas.js";
 
-const plata = (n) => "$" + Number(n).toLocaleString("es-CL");
-const fechaCorta = (f) => String(f).slice(0, 10).split("-").reverse().join("/");
 const TIPOS = {
   ADELANTO: "Adelanto",
   SALDO: "Saldo",
@@ -14,18 +13,10 @@ const TIPOS = {
 };
 const MEDIOS = ["Transferencia", "Efectivo", "Tarjeta", "Cheque", "Otro"];
 
-// Fecha de hoy como "AAAA-MM-DD" (sin toISOString, para que no se corra el día)
-function hoy() {
-  const d = new Date();
-  const mes = String(d.getMonth() + 1).padStart(2, "0");
-  const dia = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mes}-${dia}`;
-}
-
 const FORM_VACIO = () => ({
   tipo_pago: "ADELANTO",
   monto: "",
-  fecha: hoy(),
+  fecha: hoyLocal(),
   medio_pago: "Transferencia",
 });
 
@@ -185,9 +176,11 @@ export default function PagosEvento({
                 value={form.tipo_pago}
                 onChange={cambiar("tipo_pago")}
               >
-                <option value="ADELANTO">Adelanto</option>
-                <option value="SALDO">Saldo</option>
-                <option value="PAGO_TOTAL">Pago total</option>
+                {Object.entries(TIPOS).map(([valor, texto]) => (
+                  <option key={valor} value={valor}>
+                    {texto}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="campo">
@@ -208,7 +201,7 @@ export default function PagosEvento({
               <input
                 id="pago-fecha"
                 type="date"
-                max={hoy()}
+                max={hoyLocal()}
                 value={form.fecha}
                 onChange={cambiar("fecha")}
               />

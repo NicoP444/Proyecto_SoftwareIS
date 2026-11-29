@@ -12,30 +12,25 @@ function validar(datos) { // validamos que todo este bien...
   return errores;
 }
 
-/**
- * Formulario de trabajador. Sirve para CREAR y para EDITAR.
- * 
- */
 export default function FormularioTrabajador({ inicial = VACIO, textoBoton, onGuardar, onCancelar }) {
-  const [datos, setDatos] = useState(inicial);// objeto de datos, para almacenar los valores del formulario
-  const [errores, setErrores] = useState({});// objeto de errores, para mostrar mensajes de error al usuario
-  const [mensaje, setMensaje] = useState(null);// objeto de mensaje, para mostrar mensajes de éxito o error al usuario
-  const [guardando, setGuardando] = useState(false);// booleano que indica si se está guardando el formulario, para deshabilitar el botón de guardar mientras se guarda
+  // estados (hooks)
+  const [datos, setDatos] = useState(inicial);
+  const [errores, setErrores] = useState({});
+  const [mensaje, setMensaje] = useState(null);
+  const [guardando, setGuardando] = useState(false);
 
-
-  // Pequeña función para no repetir el mismo bloque en cada campo
+  // se ejecuta cada vez que el usuario escribe en un input o cambia el select
   function cambiar(e) {
     setDatos({ ...datos, [e.target.name]: e.target.value });
     setErrores({ ...errores, [e.target.name]: undefined });
     setMensaje(null);
   }
 
-  // función que se ejecuta cuando el usuario hace click en el botón de guardar, valida los datos y llama a la función onGuardar que recibe como prop
   async function enviar(e) {
-    e.preventDefault(); // prevenimos el comportamiento por defecto del formulario, que es recargar la pagina
+    e.preventDefault(); // evita que el formulario recargue la página
     const encontrados = validar(datos); // validamos los datos del formulario
-    setErrores(encontrados);// si hay errores, los mostramos al usuario
-    if (Object.keys(encontrados).length > 0) return; // encontramos si hay elemntos guardados y los trasforma en []
+    setErrores(encontrados); // si hay errores, se muestran bajo cada input
+    if (Object.keys(encontrados).length > 0) return; // si hay al menos un error, no se guarda
 
     setGuardando(true);
     try {
@@ -48,26 +43,34 @@ export default function FormularioTrabajador({ inicial = VACIO, textoBoton, onGu
     }
   }
 
-  // Pequeña función para no repetir el mismo bloque en cada campo
-  function campo(nombre, etiqueta, props = {}) {
-    return (
-      <div className="campo">
-        <label htmlFor={`trabajador-${nombre}`}>{etiqueta}</label>
-        <input id={`trabajador-${nombre}`} name={nombre} value={datos[nombre]} onChange={cambiar} {...props} />
-        {errores[nombre] && <span className="campo-error">{errores[nombre]}</span>}
-      </div>
-    );
-  }
-
   return (
     <form className="formulario" onSubmit={enviar} noValidate>
       {mensaje && <div className={`mensaje mensaje-${mensaje.tipo}`}>{mensaje.texto}</div>}
 
-      {campo('nombre', 'Nombre')}
+      {/* Nombre */}
+      <div className="campo">
+        <label htmlFor="trabajador-nombre">Nombre  </label>
+        <input
+          id="trabajador-nombre"
+          type="text"
+          name="nombre"
+          value={datos.nombre}
+          onChange={cambiar}
+          disabled={guardando}
+        />
+        {errores.nombre && <span className="campo-error">{errores.nombre}</span>}
+      </div>
 
+      {/* Estado */}
       <div className="campo">
         <label htmlFor="trabajador-estado">Estado</label>
-        <select id="trabajador-estado" name="estado" value={datos.estado} onChange={cambiar}>
+        <select
+          id="trabajador-estado"
+          name="estado"
+          value={datos.estado}
+          onChange={cambiar}
+          disabled={guardando}
+        >
           {ESTADOS.map((estado) => (
             <option key={estado.valor} value={estado.valor}>
               {estado.texto}
@@ -76,19 +79,66 @@ export default function FormularioTrabajador({ inicial = VACIO, textoBoton, onGu
         </select>
       </div>
 
+      {/* Teléfono y correo */}
       <div className="fila-doble">
-        {campo('telefono_whatsapp', 'Teléfono WhatsApp', { type: 'tel', placeholder: '+56 9 1234 5678' })}
-        {campo('correo', 'Correo electrónico (opcional)', { type: 'email', placeholder: 'nombre@correo.com' })}
+        <div className="campo">
+          <label htmlFor="trabajador-telefono_whatsapp">Teléfono WhatsApp</label>
+          <input
+            id="trabajador-telefono_whatsapp"
+            type="tel"
+            name="telefono_whatsapp"
+            placeholder="+56 9 1234 5678"
+            value={datos.telefono_whatsapp}
+            onChange={cambiar}
+            disabled={guardando}
+          />
+          {errores.telefono_whatsapp && <span className="campo-error">{errores.telefono_whatsapp}</span>}
+        </div>
+
+        <div className="campo">
+          <label htmlFor="trabajador-correo">Correo electrónico (opcional)</label>
+          <input
+            id="trabajador-correo"
+            type="email"
+            name="correo"
+            placeholder="nombre@correo.com"
+            value={datos.correo}
+            onChange={cambiar}
+            disabled={guardando}
+          />
+          {errores.correo && <span className="campo-error">{errores.correo}</span>}
+        </div>
       </div>
 
-      {campo('observaciones', 'Observaciones', { placeholder: 'Opcional' })}
+      {/* Observaciones */}
+      <div className="campo">
+        <label htmlFor="trabajador-observaciones">Observaciones</label>
+        <input
+          id="trabajador-observaciones"
+          type="text"
+          name="observaciones"
+          placeholder="Opcional"
+          value={datos.observaciones}
+          onChange={cambiar}
+          disabled={guardando}
+        />
+      </div>
 
+      {/* Botones */}
       <div className="acciones">
+        {/* Botón cancelar (solo aparece si el padre pasa onCancelar) */}
         {onCancelar && (
-          <button type="button" className="boton boton-secundario" onClick={onCancelar}>
+          <button
+            type="button"
+            className="boton boton-secundario"
+            onClick={onCancelar}
+            disabled={guardando}
+          >
             Cancelar
           </button>
         )}
+
+        {/* Botón aceptar */}
         <button type="submit" className="boton boton-principal" disabled={guardando}>
           {guardando ? 'Guardando…' : textoBoton}
         </button>

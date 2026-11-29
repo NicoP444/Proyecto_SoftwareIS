@@ -1,3 +1,4 @@
+import { manejarError } from "../utils/errores.js";
 import {
   listarEventos,
   crearEvento,
@@ -6,40 +7,45 @@ import {
   listarHistorialEvento,
   listarHistorialGeneral,
 } from "../services/evento.service.js";
-import { manejarError } from "../utils/errores.js";
 
-export async function getEventos(req, res) {
+// GET /api/eventos
+export const getEventos = async (req, res) => {
   try {
-    res.json(await listarEventos(req.user));
+    return res.json(await listarEventos(req.user));
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
-}
+};
 
-export async function postEvento(req, res) {
+// RF-P1-04: POST /api/eventos
+export const postEvento = async (req, res) => {
   try {
-    res.status(201).json(await crearEvento(req.body, req.user.id_dueno));
+    return res
+      .status(201)
+      .json(await crearEvento(req.body, req.user.id_dueno));
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
-}
+};
 
-export async function deleteEvento(req, res) {
+// RF-P1-08: DELETE /api/eventos/:id   { motivo }
+export const deleteEvento = async (req, res) => {
   try {
     await eliminarEvento(
       Number(req.params.id),
       req.body.motivo,
       req.user.id_dueno,
     );
-    res.status(204).send();
+    return res.status(204).send();
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
-}
+};
 
-export async function putEvento(req, res) {
+// RF-P1-07: PUT /api/eventos/:id
+export const putEvento = async (req, res) => {
   try {
-    res.json(
+    return res.json(
       await actualizarEvento(
         Number(req.params.id),
         req.body,
@@ -47,22 +53,26 @@ export async function putEvento(req, res) {
       ),
     );
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
-}
+};
 
-export async function getHistorialEvento(req, res) {
+// GET /api/eventos/:id/historial
+export const getHistorialEvento = async (req, res) => {
   try {
-    res.json(await listarHistorialEvento(Number(req.params.id), req.user));
+    return res.json(
+      await listarHistorialEvento(Number(req.params.id), req.user),
+    );
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
-}
+};
 
-export async function getHistorialGeneral(req, res) {
+// GET /api/eventos/historial?evento=N
+export const getHistorialGeneral = async (req, res) => {
   try {
-    res.json(await listarHistorialGeneral(req.user, req.query.evento));
+    return res.json(await listarHistorialGeneral(req.user, req.query.evento));
   } catch (error) {
-    manejarError(res, error);
+    return manejarError(res, error);
   }
-}
+};

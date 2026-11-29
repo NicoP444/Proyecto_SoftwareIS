@@ -3,6 +3,7 @@ import { Phone, Search } from "lucide-react";
 import { listarRoles } from "../../services/personalServicio.js";
 import { listarPersonalConEstado } from "../../services/asignacion.service.js";
 import SelectorHora from "./SelectorHora";
+import { hoyLocal, normalizar, sugerirTermino } from "./ayudas.js";
 
 // Estado de la persona para la fecha y horario elegidos
 const ESTADOS_FRANJA = {
@@ -19,26 +20,6 @@ const ESTADOS_CUENTA = {
   LICENCIA: { texto: "En licencia", color: "var(--naranjo)", orden: 3 },
   INACTIVO: { texto: "Inactivo", color: "var(--texto-tenue)", orden: 4 },
 };
-
-// Hoy como "AAAA-MM-DD" (sin toISOString, para que no se corra el día por zona horaria)
-const hoyLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-// "09:30" -> "11:30" (dos horas después, sin pasar de 23:55)
-const sumarDosHoras = (hora) => {
-  const [h, m] = hora.split(":").map(Number);
-  const total = Math.min(h * 60 + m + 120, 23 * 60 + 55);
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-};
-
-// Para buscar sin importar tildes ni mayúsculas
-const normalizar = (texto) =>
-  texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 
 /**
  * Ventana "Personal disponible" (RF-P1-03): lista a todo el personal y deja
@@ -72,7 +53,7 @@ export default function ConsultaPersonal() {
   function cambiarInicio(valor) {
     setHoraInicio(valor);
     if (valor && (!horaTermino || horaTermino <= valor))
-      setHoraTermino(sumarDosHoras(valor));
+      setHoraTermino(sugerirTermino(valor));
   }
 
   // Roles para el filtro (solo los activos)

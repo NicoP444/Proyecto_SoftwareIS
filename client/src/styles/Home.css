@@ -396,8 +396,9 @@
 
 .panels-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0, …): un texto largo no ensancha la columna */
   gap: 20px;
+  margin-bottom: 20px; /* separa la fila del panel que viene abajo (ej: alertas de kits) */
 }
 
 .panels-row .panel {
@@ -423,7 +424,7 @@
 
 @media (max-width: 900px) {
   .panels-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -478,6 +479,13 @@
 .fila-panel small {
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+/* Textos largos (dirección, kits) en una sola línea con "…"; el texto completo sale al pasar el mouse */
+.fila-panel > div:first-child small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fila-panel-der {

@@ -1,16 +1,20 @@
 import prisma from '../config/prisma.js';
 import { ValidationError, NotFoundError } from '../utils/errores.js';
 
-const rolSelect = { // creamos el objeto.
+// Campos del rol que devolvemos siempre (incluye el porcentaje referencial)
+const rolSelect = {
   id_rol: true,
   nombre: true,
   porcentaje_referencial: true,
   estado: true,
 };
 
-//obtenemos los trabajadores del dueño
-const obtenerTrabajador = async (idTrabajador, idDueno) => {
-  const trabajador = await prisma.trabajador.findFirst({
+// Todas las funciones auxiliares reciben `db` (por defecto prisma).
+// Dentro de una transacción se les pasa `tx`, así todo queda en la misma transacción.
+
+// Obtiene un trabajador del dueño o lanza 404
+const obtenerTrabajador = async (idTrabajador, idDueno, db = prisma) => {
+  const trabajador = await db.trabajador.findFirst({
     where: { id_trabajador: idTrabajador, id_dueno: idDueno },
     select: { id_trabajador: true, nombre: true, estado: true },
   });
@@ -19,65 +23,70 @@ const obtenerTrabajador = async (idTrabajador, idDueno) => {
 };
 
 // Igual que arriba, pero para un rol
-const obtenerRol = async (idRol, idDueno) => {
-  const rol = await prisma.rolTrabajo.findFirst({
+const obtenerRol = async (idRol, idDueno, db = prisma) => {
+  const rol = await db.rolTrabajo.findFirst({
     where: { id_rol: idRol, id_dueno: idDueno },
-    select: { id_rol: true, nombre: true },
+    select: rolSelect,
   });
   if (!rol) throw new NotFoundError('Rol no encontrado');
   return rol;
 };
 
 // Verifica que todos los roles existan, sean del dueño y estén activos
-const validarRoles = async (idsRoles, idDueno) => {
+const validarRoles = async (idsRoles, idDueno, db = prisma) => {
   if (idsRoles.length === 0) return;
 
-  const roles = await prisma.rolTrabajo.findMany({
+  const roles = await db.rolTrabajo.findMany({
     where: { id_rol: { in: idsRoles }, id_dueno: idDueno },
     select: { id_rol: true, estado: true },
   });
 
-  //set, estructura de datos que no permite duplicados, para comparar los roles encontrados con los enviados
-  const encontrados = new Set(roles.map((r) => r.id_rol)); //creamos un arreglo de IDS
-  const faltantes = idsRoles.filter((id) => !encontrados.has(id)); // verificamos que si falten roles, si faltan los agregamos a un arreglo
+  // Set: no permite duplicados y permite buscar rápido con .has()
+  const encontrados = new Set(roles.map((r) => r.id_rol));
+  const faltantes = idsRoles.filter((id) => !encontrados.has(id));
   if (faltantes.length) {
     throw new NotFoundError(`Roles no encontrados: ${faltantes.join(', ')}`);
   }
 
-  const inactivos = roles.filter((r) => r.estado !== 'ACTIVO').map((r) => r.id_rol); // solo nos quedamos con los roles que no están activos y los agregamos a un arreglo
+  const inactivos = roles.filter((r) => r.estado !== 'ACTIVO').map((r) => r.id_rol);
   if (inactivos.length) {
     throw new ValidationError(`Roles inactivos: ${inactivos.join(', ')}`, 'roles');
   }
 };
 
-//verificamos que si este activo, si no lo está no se le pueden asignar roles
+// Un trabajador inactivo no puede recibir roles
 const validarTrabajadorActivo = (trabajador) => {
   if (trabajador.estado !== 'ACTIVO') {
     throw new ValidationError('No se pueden asignar roles a un trabajador inactivo', 'id_trabajador');
   }
 };
 
-const rolesDeTrabajador = (idTrabajador) =>
-  prisma.desempena
-    .findMany({
-      where: { id_trabajador: idTrabajador },
-      select: { rol: { select: rolSelect } },
-      orderBy: { rol: { nombre: 'asc' } },
-    })
-    .then((filas) => filas.map((f) => f.rol));
+// Roles actuales del trabajador, ordenados por nombre (con porcentaje)
+const rolesDeTrabajador = async (idTrabajador, db = prisma) => {
+  const filas = await db.desempena.findMany({
+    where: { id_trabajador: idTrabajador },
+    select: { rol: { select: rolSelect } },
+    orderBy: { rol: { nombre: 'asc' } },
+  });
+  return filas.map((f) => f.rol);
+};
 
-
+// GET /trabajadores/:id/roles
 export const listarRolesDeTrabajador = async (idTrabajador, idDueno) => {
   const trabajador = await obtenerTrabajador(idTrabajador, idDueno);
   const roles = await rolesDeTrabajador(idTrabajador);
-  return { trabajador: { id_trabajador: trabajador.id_trabajador, nombre: trabajador.nombre }, roles }; // objeto
+  return {
+    trabajador: { id_trabajador: trabajador.id_trabajador, nombre: trabajador.nombre },
+    roles,
+  };
 };
 
-
+// PUT /trabajadores/:id/roles — reemplaza la lista completa de roles
 export const asignarRoles = (idTrabajador, idsRoles, idDueno) =>
   prisma.$transaction(async (tx) => {
     const trabajador = await obtenerTrabajador(idTrabajador, idDueno, tx);
-    validarTrabajadorActivo(trabajador);
+    // Si se manda [] (quitar todos), se permite aunque el trabajador esté inactivo
+    if (idsRoles.length > 0) validarTrabajadorActivo(trabajador);
     await validarRoles(idsRoles, idDueno, tx);
 
     // 1) Quitar los que ya no están seleccionados
@@ -95,6 +104,7 @@ export const asignarRoles = (idTrabajador, idsRoles, idDueno) =>
     return { agregados, quitados, roles };
   });
 
+// POST /trabajadores/:id/rol/:idRol — asigna un rol
 export const agregarRol = async (idTrabajador, idRol, idDueno) => {
   const trabajador = await obtenerTrabajador(idTrabajador, idDueno);
   validarTrabajadorActivo(trabajador);
@@ -105,6 +115,7 @@ export const agregarRol = async (idTrabajador, idRol, idDueno) => {
   return rolesDeTrabajador(idTrabajador);
 };
 
+// DELETE /trabajadores/:id/rol/:idRol — desasigna un rol
 export const quitarRol = async (idTrabajador, idRol, idDueno) => {
   await obtenerTrabajador(idTrabajador, idDueno);
 
@@ -116,6 +127,7 @@ export const quitarRol = async (idTrabajador, idRol, idDueno) => {
   return rolesDeTrabajador(idTrabajador);
 };
 
+// GET /rol/:idRol/trabajadores — trabajadores activos que tienen el rol
 export const listarTrabajadoresDeRol = async (idRol, idDueno) => {
   const rol = await obtenerRol(idRol, idDueno);
 

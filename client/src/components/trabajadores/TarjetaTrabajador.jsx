@@ -3,14 +3,13 @@ import { CalendarRange } from 'lucide-react';
 import { listarDisponibilidad } from '../../services/personalServicio.js';
 import { iniciales, nombreCompleto, rolesDe, textoEstado, textoPeriodo } from './ayudas.js';
 
-/**
- * Tarjeta de un trabajador en la lista. Al hacer clic abre su ficha.
- * "version" cambia cuando algo se guarda, para volver a pedir la disponibilidad.
- */
+
+//decalramos un componente funcional 
 export default function TarjetaTrabajador({ trabajador, version, onAbrir }) {
-  const [disponibilidad, setDisponibilidad] = useState([]); // estado para almacenar la disponibilidad del trabajador, inicialmente es un array vacío
-  const nombre = nombreCompleto(trabajador);// obtenemos el nombre completo del trabajador
-  const roles = rolesDe(trabajador);// obtenemos los roles del trabajador
+  // delaramos estados hooks
+  const [disponibilidad, setDisponibilidad] = useState([]); 
+  const nombre = nombreCompleto(trabajador);
+  const roles = rolesDe(trabajador);
 
   useEffect(() => {
     listarDisponibilidad(trabajador.id_trabajador) // llamamos a la funcion listarDisponibilidad, que nos devuelve una promesa con la disponibilidad del trabajador
@@ -19,14 +18,23 @@ export default function TarjetaTrabajador({ trabajador, version, onAbrir }) {
   }, [trabajador.id_trabajador, version]);
 
   return (
+    // boton
     <button type="button" className={`tarjeta estado-${trabajador.estado}`} onClick={onAbrir}>
+      
+      {/*cabecera*/}
       <div className="tarjeta-cabecera">
+        
+        {/*Iniciales nombre*/}
         <span className="avatar">{iniciales(nombre)}</span>
         <div className="tarjeta-identidad">
+          
+          {/*nombre y estado*/}
           <div className="tarjeta-nombre">
             <strong>{nombre}</strong>
             <span className={`chip-estado ${trabajador.estado}`}>{textoEstado(trabajador.estado)}</span>
           </div>
+          
+          {/*Mostramos los roles*/}
           <div className="lista-roles">
             {roles.length > 0 ? (
               roles.map((rol) => (
@@ -40,7 +48,8 @@ export default function TarjetaTrabajador({ trabajador, version, onAbrir }) {
           </div>
         </div>
       </div>
-
+      
+      {/*Bloque disponibilidad*/}
       <div className="tarjeta-disponibilidad">
         <div className="tarjeta-periodo">
           <span className="etiqueta">Disponibilidad</span>
