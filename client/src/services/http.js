@@ -8,6 +8,9 @@ export function obtenerUsuario() {
   return guardado ? JSON.parse(guardado) : null;
 }
 
+// Id del usuario que inició sesión: los services lo mandan como id_dueno (lo pide validarDueno en el back)
+export const idDueno = () => obtenerUsuario()?.id;
+
 // Cabeceras con el token, para los services que usan fetch directo
 export function cabecerasAuth(extra = {}) {
   const token = localStorage.getItem('token');

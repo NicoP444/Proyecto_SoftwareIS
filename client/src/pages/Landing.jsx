@@ -44,6 +44,17 @@ const PREGUNTAS = [
   { pregunta: "¿Puedo usarlo desde el celular?", respuesta: "Sí. La interfaz se adapta a pantallas pequeñas y el menú lateral se abre con el botón de arriba a la izquierda." },
 ];
 
+// Tarjeta de las secciones "Funciones" y "Roles"
+function TarjetaInfo({ icono: Icono, titulo, texto }) {
+  return (
+    <article className="info-card">
+      <span className="info-icono"><Icono size={20} /></span>
+      <h3>{titulo}</h3>
+      <p>{texto}</p>
+    </article>
+  );
+}
+
 export default function Landing() {
   const navigate = useNavigate();
   const [correo, setCorreo] = useState("");
@@ -223,12 +234,8 @@ export default function Landing() {
           <h2>Todo lo que necesitas para tus transmisiones</h2>
           <p className="info-sub">Un solo lugar para coordinar eventos, equipos, personal y finanzas.</p>
           <div className="info-grid">
-            {FUNCIONES.map(({ icono: Icono, titulo, texto }) => (
-              <article key={titulo} className="info-card">
-                <span className="info-icono"><Icono size={20} /></span>
-                <h3>{titulo}</h3>
-                <p>{texto}</p>
-              </article>
+            {FUNCIONES.map((f) => (
+              <TarjetaInfo key={f.titulo} {...f} />
             ))}
           </div>
         </div>
@@ -240,12 +247,8 @@ export default function Landing() {
           <h2>Cada persona ve lo que necesita</h2>
           <p className="info-sub">El acceso depende del rol que tenga cada usuario en la empresa.</p>
           <div className="info-grid info-grid-3">
-            {ROLES.map(({ icono: Icono, titulo, texto }) => (
-              <article key={titulo} className="info-card">
-                <span className="info-icono"><Icono size={20} /></span>
-                <h3>{titulo}</h3>
-                <p>{texto}</p>
-              </article>
+            {ROLES.map((r) => (
+              <TarjetaInfo key={r.titulo} {...r} />
             ))}
           </div>
         </div>
