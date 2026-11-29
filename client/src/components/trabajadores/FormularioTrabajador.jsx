@@ -12,7 +12,6 @@ function validar(datos) { // validamos que todo este bien...
   return errores;
 }
 
-
 export default function FormularioTrabajador({ inicial = VACIO, textoBoton, onGuardar, onCancelar }) {
   // estados (hooks)
   const [datos, setDatos] = useState(inicial);
@@ -50,7 +49,7 @@ export default function FormularioTrabajador({ inicial = VACIO, textoBoton, onGu
 
       {/* Nombre */}
       <div className="campo">
-        <label htmlFor="trabajador-nombre">Nombre</label>
+        <label htmlFor="trabajador-nombre">Nombre  </label>
         <input
           id="trabajador-nombre"
           type="text"
