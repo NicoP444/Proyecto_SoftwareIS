@@ -97,6 +97,8 @@ export default function Trabajadores() {
           <p>Roles, comisión y disponibilidad del equipo</p>
         </div>
         <div className="encabezado-botones">
+
+          
           {/* Botón gestionar rol */}
           <button type="button" className="boton boton-secundario" onClick={() => setRolEditando(null)}>
             <Tags size={18} /> Gestionar rol
