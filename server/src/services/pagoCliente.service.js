@@ -1,6 +1,6 @@
 import prisma from "../config/prisma.js";
 import { ValidationError, NotFoundError } from "../utils/errores.js";
-import { hoyTexto, fechaEsReal } from "./validacionesEvento.service.js";
+import { hoyTexto, fechaEsReal } from "../utils/agenda.js";
 
 const TIPOS_PAGO = ["ADELANTO", "SALDO", "PAGO_TOTAL"];
 const NOMBRE_TIPO = { SALDO: "saldo", PAGO_TOTAL: "pago total" };
