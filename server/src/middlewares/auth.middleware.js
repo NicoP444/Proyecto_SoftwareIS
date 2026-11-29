@@ -2,11 +2,10 @@ import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import { JWT_SECRET } from '../config/jwt.js';
 
-// El token trae { id, correo, rol, id_sesion }: según el rol, ese id es de dueño, contador o jefe técnico
+
 const CAMPO_ID = { DUENO: 'id_dueno', CONTADOR: 'id_contador', JEFE_TECNICO: 'id_jefe' };
 
-// Exige sesión: lee el token del header "Authorization: Bearer <token>" y lo verifica.
-// Si es válido deja al usuario en req.user y req.usuario y sigue; si no, responde 401.
+// Verifica el token Bearer y que la sesión siga abierta en BD
 export const autenticar = async (req, res, next) => {
   const [tipo, token] = String(req.headers.authorization ?? '').split(' ');
   if (tipo !== 'Bearer' || !token) {
@@ -16,7 +15,7 @@ export const autenticar = async (req, res, next) => {
   try {
     const datos = jwt.verify(token, JWT_SECRET);
 
-    // Si el token trae id_sesion, verificamos que no haya cerrado sesión (RF-T-02)
+   
     if (datos.id_sesion) {
       const sesion = await prisma.sesion.findUnique({
         where: { id_sesion: Number(datos.id_sesion) },
@@ -33,7 +32,7 @@ export const autenticar = async (req, res, next) => {
     }
 
     req.user = { ...datos, [CAMPO_ID[datos.rol]]: datos.id };
-    req.usuario = req.user; // algunos controladores antiguos leen req.usuario
+    req.usuario = req.user; 
     next();
   } catch (error) {
     const mensaje = error.name === 'TokenExpiredError'
@@ -43,7 +42,7 @@ export const autenticar = async (req, res, next) => {
   }
 };
 
-// RF-T-04: deja pasar solo a los roles indicados; a los demás los rechaza con 403
+// Restringe el acceso según los roles permitidos
 export const permitirRoles = (...roles) => (req, res, next) => {
   if (!roles.includes(req.user?.rol)) {
     return res.status(403).json({ mensaje: 'Permiso insuficiente para realizar esta acción' });
@@ -51,9 +50,7 @@ export const permitirRoles = (...roles) => (req, res, next) => {
   next();
 };
 
-// Pone en el body el id del usuario que viene en el token (no el que manda el cliente).
-// Así validarDueno, validarContador y los schemas leen el id real de la sesión.
-// Va DESPUÉS de autenticar y, en gastos, DESPUÉS de subirEvidencia (multer reemplaza req.body).
+// Inyecta en req.body el ID real del usuario autenticado
 export const idDesdeSesion = (req, res, next) => {
   req.body = req.body ?? {};
   delete req.body.id_dueno;
