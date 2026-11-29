@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Ban } from 'lucide-react';
 import { listarRendiciones, marcarRendicion } from '../../services/gastoEvento.service.js';
 
-// panel de la pestaña Rendiciones: una tarjeta por cada trabajador del evento,
-// con su estado de rendición (solo el Contador puede marcarlas)
+
 
 // texto que se muestra en el chip según el estado que manda el servidor
 const TEXTO = { PENDIENTE: 'Pendiente', RENDIDA: 'Rendida', SIN_GASTOS: 'Sin gastos' };
@@ -12,9 +11,9 @@ const CLASE = { PENDIENTE: 'pendiente', RENDIDA: 'rendida', SIN_GASTOS: 'sin-gas
 
 export default function PanelRendiciones({ idEvento, idContador, puedeEditar }) {
   // estados (hooks)
-  const [datos, setDatos] = useState(null); // rendiciones y resumen que entrega el servidor (null = todavía no llegan)
-  const [error, setError] = useState(''); // mensaje de error, si lo hay
-  const [version, setVersion] = useState(0); // sube cada vez que se marca una rendición, para volver a pedir los datos
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
 
   // pide al servidor las rendiciones cada vez que se elige otro evento o se marca una rendición
   useEffect(() => {

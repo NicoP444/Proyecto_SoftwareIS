@@ -7,9 +7,9 @@ export const ValidarPorcentaje = (porcentaje) => {
     if (porcentaje === null || porcentaje === '') return null;
 
     const limpio = String(porcentaje).trim().replace(',', '.'); // quitamos espacios y aceptamos coma
-    if (!/^\d+(\.\d+)?$/.test(limpio)) { // verificamos que sea un número
+    if (!/^\d+(\.\d+)?$/.test(limpio)) { // verificamos que sea un número (entero o decimal)
         throw new ValidationError(
-            'El porcentaje debe ser un número válido (ej: 10 o 20)',
+            'El porcentaje debe ser un número válido (ej: 10 o 12.5)',
             'porcentaje_referencial'
         );
     }
@@ -17,12 +17,6 @@ export const ValidarPorcentaje = (porcentaje) => {
 
     if (numero < 0 || numero > 20) { // tope de 20%
         throw new ValidationError('El porcentaje debe estar entre 0 y 20', 'porcentaje_referencial');
-    }
-    if (!Number.isInteger(numero) || numero % 2 !== 0) { // solo pares, sin decimales
-        throw new ValidationError(
-            'El porcentaje debe ser un número par, sin decimales (ej: 2, 4, 6...)',
-            'porcentaje_referencial'
-        );
     }
     return numero;
 };

@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { clp } from './formato';
 import { verRentabilidad } from '../../services/rentabilidad.service.js';
 
-// panel de la pestaña Rentabilidad: muestra cuánto se ganó o perdió en un evento
-// (ingresos − remuneraciones − gastos − pérdidas de inventario = resultado)
 
 export default function PanelRentabilidad({ idEvento }) {
   // estados (hooks)

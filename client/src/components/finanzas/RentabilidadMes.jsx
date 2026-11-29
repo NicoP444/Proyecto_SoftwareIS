@@ -4,9 +4,7 @@ import { clp, formatearFecha } from './formato';
 import { obtenerUsuario } from '../../services/http.js';
 import { listarRentabilidadMes, verMovimientos } from '../../services/rentabilidad.service.js';
 
-// rentabilidad del mes: totales del mes y una tarjeta por cada evento, con su detalle de movimientos
-// (solo lo ven el Dueño y el Contador)
-// declaramos el componente funcional...
+
 export default function RentabilidadMes() {
   //Obtenemos el rol del usuario...
   const rol = String(obtenerUsuario()?.rol ?? '').toUpperCase();

@@ -3,10 +3,7 @@ import { CalendarRange } from 'lucide-react';
 import { listarDisponibilidad } from '../../services/personalServicio.js';
 import { iniciales, nombreCompleto, rolesDe, textoEstado, textoPeriodo } from './ayudas.js';
 
-/**
- * Tarjeta de un trabajador en la lista. Al hacer clic abre su ficha.
- * "version" cambia cuando algo se guarda, para volver a pedir la disponibilidad.
- */
+
 //decalramos un componente funcional 
 export default function TarjetaTrabajador({ trabajador, version, onAbrir }) {
   // delaramos estados hooks

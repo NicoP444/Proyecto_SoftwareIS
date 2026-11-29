@@ -25,18 +25,15 @@ const texto = (valor, campo, max) => {
 // Porcentaje de 0 al tope, con hasta dos decimales (acepta "12.5" o "12,5")
 const porcentaje = (valor, campo) => {
   const t = String(valor ?? '').trim().replace(',', '.');
-  if(!/^\d{1,3}(\.\d+)?$/.test(t)){
+  if(!/^\d{1,3}(\.\d{1,2})?$/.test(t)){
     throw new ValidationError(
-      `El porcentaje debe ser un número par entre 0 y ${TOPE_PORCENTAJE}, sin decimales (ej: 2, 4, 6...)`,
+      `El porcentaje debe ser un número entre 0 y ${TOPE_PORCENTAJE}, con hasta dos decimales (ej: 10 o 12.5)`,
       campo,
     );
   }
   const n = Number(t);
   if(n > TOPE_PORCENTAJE){
     throw new ValidationError(`El porcentaje por trabajador no puede superar el ${TOPE_PORCENTAJE}%`, campo);
-  }
-  if(!Number.isInteger(n) || n % 2 !== 0){
-    throw new ValidationError('El porcentaje debe ser un número par, sin decimales (ej: 2, 4, 6...)', campo);
   }
   return n;
 };

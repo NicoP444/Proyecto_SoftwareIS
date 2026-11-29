@@ -12,9 +12,7 @@ function validar(datos) { // validamos que todo este bien...
   return errores;
 }
 
-/**
- * Formulario de trabajador. Sirve para CREAR y para EDITAR.
- */
+
 export default function FormularioTrabajador({ inicial = VACIO, textoBoton, onGuardar, onCancelar }) {
   // estados (hooks)
   const [datos, setDatos] = useState(inicial);
