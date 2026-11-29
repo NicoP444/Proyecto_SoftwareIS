@@ -51,8 +51,8 @@ const limpiarYValidarActualizar = (req, res, next) => {
 // revisa que el teléfono y el correo no estén registrados por otro trabajador
 const verificarDuplicados = async (req, res, next) => {
   try {
-    await VerificarExistencia(req.body.telefono_whatsapp);
-    await VerificarExistenciaCorreo(req.body.correo);
+    await VerificarExistencia(req.body.telefono_whatsapp, req.params.id);
+    await VerificarExistenciaCorreo(req.body.correo, req.params.id);
     next();
   } catch (error) {
     if (error instanceof ValidationError) {
@@ -73,5 +73,6 @@ export const validarCrearTrabajador = [
 export const validarActualizarTrabajador = [
   validarId, 
   validarBody,
-  limpiarYValidarActualizar
+  limpiarYValidarActualizar,
+  verificarDuplicados
 ];
