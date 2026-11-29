@@ -300,7 +300,7 @@ export const corregirMontoMesCerradoService = async ({
       },
     });
 
-    // 2. Recalcular evento afectado usando la fórmula oficial RF-P7-09
+    // 2. Recalcular evento afectado usando la fórmula RF-P7-09
     await recalcularRentabilidadEvento(tx, idEventoAfectado);
 
     // 3. Recalcular todos los totales del mes cerrado en mes_contable

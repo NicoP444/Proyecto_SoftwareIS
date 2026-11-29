@@ -258,9 +258,6 @@ export default function GastosFijos() {
             <h3 className="cm-card-titulo-lg">
               {editandoId ? 'Modificar Gasto Fijo Mensual' : 'Registrar Gasto Fijo Mensual'}
             </h3>
-            <p className="cm-card-sub-0">
-              Gastos recurrentes no asociados a un evento (ej. internet satelital, bodega, suscripciones).
-            </p>
           </div>
         </div>
 
