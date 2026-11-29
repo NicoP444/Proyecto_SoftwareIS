@@ -6,6 +6,7 @@ import {
   minutosEntre,
   mismaDireccion,
   franjaDe,
+  exigirEventoAbierto,
 } from "../utils/agenda.js";
 
 async function obtenerEvento(id_evento, id_dueno) {
@@ -149,12 +150,7 @@ export const reservarKit = async (id_evento, { id_kit, id_dueno }) => {
   }
 
   const evento = await obtenerEvento(id_evento, id_dueno);
-  if (evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: ya no se pueden cambiar los kits",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(evento, "ya no se pueden cambiar los kits", "id_evento");
 
   const kit = await prisma.kit.findUnique({ where: { id_kit } });
   if (!kit) throw new NotFoundError("El kit no existe");
@@ -252,12 +248,7 @@ export const quitarKit = async (id_evento, id_reserva, id_dueno) => {
     },
   });
   if (!reserva) throw new NotFoundError("La reserva no existe");
-  if (reserva.evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: ya no se pueden cambiar los kits",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(reserva.evento, "ya no se pueden cambiar los kits", "id_evento");
   // Si el kit ya salió a terreno, quitarlo dejaría la salida huérfana
   if (reserva.salida) {
     throw new ValidationError(

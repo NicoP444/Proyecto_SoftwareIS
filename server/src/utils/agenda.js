@@ -1,5 +1,6 @@
 // Funciones de fechas, horas y direcciones que usan los services de eventos, kits y personal.
 // Antes estaban copiadas en cada service; ahora viven aquí y se importan.
+import { ValidationError } from "./errores.js";
 
 export const FECHA = /^\d{4}-\d{2}-\d{2}$/; // AAAA-MM-DD
 export const HORA = /^([01]\d|2[0-3]):[0-5]\d$/; // HH:MM real, de 00:00 a 23:59
@@ -71,3 +72,13 @@ export const cubreFecha = (bloques, fecha) =>
   bloques.some(
     (b) => aFecha(b.fecha_inicio) <= fecha && aFecha(b.fecha_termino) >= fecha,
   );
+
+// ---------- Estado del evento ----------
+// Con la jornada cerrada los datos del evento quedan fijos: kits, personal, pagos, gastos y el evento mismo.
+// queYaNo: lo que ya no se puede hacer, ej: "ya no se pueden cambiar los kits"
+// campo (opcional): el campo que se marca con error en la respuesta
+export function exigirEventoAbierto(evento, queYaNo, campo) {
+  if (evento.estado === "CERRADO") {
+    throw new ValidationError(`La jornada está cerrada: ${queYaNo}`, campo);
+  }
+}

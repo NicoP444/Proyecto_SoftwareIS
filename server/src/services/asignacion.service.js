@@ -10,6 +10,7 @@ import {
   mismaDireccion,
   cubreFecha,
   franjaDe,
+  exigirEventoAbierto,
 } from "../utils/agenda.js";
 import {
   resumirComisiones,
@@ -233,12 +234,7 @@ export const asignarTrabajador = async (
   }
 
   const evento = await obtenerEvento(id_evento, id_dueno);
-  if (evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: ya no se puede cambiar la dotación",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(evento, "ya no se puede cambiar la dotación", "id_evento");
 
   const trabajador = await prisma.trabajador.findFirst({
     where: { id_trabajador, id_dueno },
@@ -368,12 +364,7 @@ export const quitarAsignacion = async (id_evento, id_asignacion, id_dueno) => {
     },
   });
   if (!asignacion) throw new NotFoundError("La asignación no existe");
-  if (asignacion.evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: ya no se puede cambiar la dotación",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(asignacion.evento, "ya no se puede cambiar la dotación", "id_evento");
 
   // Si ya tiene movimientos registrados, quitarlo dejaría datos huérfanos
   const bloqueos = [];

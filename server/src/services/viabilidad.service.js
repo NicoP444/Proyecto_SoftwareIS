@@ -1,6 +1,7 @@
 import prisma from "../config/prisma.js";
 import { ValidationError, NotFoundError } from "../utils/errores.js";
 import { calcularMonto } from "./remuneracion.service.js";
+import { exigirEventoAbierto } from "../utils/agenda.js";
 
 // Dueño: solo sus eventos. Contador no tiene id_dueno en el token: ve los eventos de la empresa
 const delDueno = (idDueno) => (idDueno ? { id_dueno: idDueno } : {});
@@ -74,12 +75,7 @@ export async function guardarGastosEstimados(
     where: { id_evento, id_dueno: idDueno },
   });
   if (!evento) throw new NotFoundError("El evento no existe");
-  if (evento.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: los gastos estimados ya no pueden cambiarse",
-      "id_evento",
-    );
-  }
+  exigirEventoAbierto(evento, "los gastos estimados ya no pueden cambiarse", "id_evento");
 
   if (gastos !== evento.gastos_estimados) {
     await prisma.$transaction([

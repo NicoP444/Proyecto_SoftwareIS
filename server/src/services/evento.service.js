@@ -4,7 +4,12 @@ import {
   validarFormatoAgenda,
   validarAgendaEvento,
 } from "./validacionesEvento.service.js";
-import { aFecha, aHora, hoyTexto } from "../utils/agenda.js";
+import {
+  aFecha,
+  aHora,
+  hoyTexto,
+  exigirEventoAbierto,
+} from "../utils/agenda.js";
 import { ValidationError, NotFoundError } from "../utils/errores.js";
 
 const HORAS_LIMITE_ADELANTO = 5;
@@ -251,11 +256,7 @@ export const actualizarEvento = async (id, datos, idDueno) => {
   if (!existente) {
     throw new NotFoundError("El evento no existe");
   }
-  if (existente.estado === "CERRADO") {
-    throw new ValidationError(
-      "La jornada está cerrada: el evento ya no puede modificarse",
-    );
-  }
+  exigirEventoAbierto(existente, "el evento ya no puede modificarse");
   // Un evento realizado se puede corregir, pero no cambiar de día: la transmisión ya ocurrió
   if (
     existente.estado === "REALIZADO" &&
