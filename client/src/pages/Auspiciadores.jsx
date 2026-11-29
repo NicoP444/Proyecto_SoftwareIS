@@ -36,6 +36,14 @@ const formatearFechaEvento = (valorFecha) => {
   return `${d}-${m}-${a}`;
 };
 
+const formatearFechaConAnio = (valorFecha) => {
+  if (!valorFecha) return '--';
+  const iso = String(valorFecha).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '--';
+  const [a, m, d] = iso.split('-');
+  return `${d}/${m}/${a}`;
+};
+
 const bloquearNegativosTeclado = (e) => {
   if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
     e.preventDefault();
@@ -108,6 +116,19 @@ export default function Auspiciadores() {
 
   const [idEditando, setIdEditando] = useState(null);
   const [mensajeExitoModal, setMensajeExitoModal] = useState('');
+  const [modalAviso, setModalAviso] = useState({
+    abierto: false,
+    titulo: '',
+    mensaje: '',
+    detalle: ''
+  });
+  const [modalConfirmarEliminar, setModalConfirmarEliminar] = useState({
+    abierto: false,
+    tipo: '', // 'auspiciador' | 'acuerdo'
+    id: null,
+    titulo: '',
+    mensaje: ''
+  });
   const [errorModal, setErrorModal] = useState('');
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
 
@@ -179,7 +200,7 @@ export default function Auspiciadores() {
     setMensajeExitoModal(mensaje);
     setTimeout(() => {
       setMensajeExitoModal('');
-    }, 1300);
+    }, 1500);
   };
 
   const extraerMensajeError = (error, mensajePorDefecto) => {
@@ -199,6 +220,7 @@ export default function Auspiciadores() {
     );
     return {
       total: acuerdosDeAusp.length,
+      pendientes: acuerdosDeAusp.filter((a) => a.estado === 'PENDIENTE').length,
       cumplidos: acuerdosDeAusp.filter((a) => a.estado === 'CUMPLIDO').length,
       parciales: acuerdosDeAusp.filter((a) => a.estado === 'PARCIAL').length,
       vencidos: acuerdosDeAusp.filter((a) => a.estado === 'VENCIDO').length,
@@ -310,12 +332,18 @@ export default function Auspiciadores() {
       const tipo = (item.tipo_aporte || item.tipo_pago || '').toLowerCase();
       const glosa = (item.glosa || '').toLowerCase();
       const estado = (item.estado || '').toLowerCase();
+      const rawFecha = item.fecha_comprometida || item.fecha_limite;
+      const fechaConBarras = formatearFechaConAnio(rawFecha).toLowerCase();
+      const fechaConGuiones = fechaConBarras.replace(/\//g, '-');
+
       return (
         auspiciador.includes(q) ||
         evento.includes(q) ||
         tipo.includes(q) ||
         glosa.includes(q) ||
-        estado.includes(q)
+        estado.includes(q) ||
+        fechaConBarras.includes(q) ||
+        fechaConGuiones.includes(q)
       );
     });
   }, [listaAcuerdos, busquedaAcuerdo]);
@@ -399,6 +427,7 @@ export default function Auspiciadores() {
 
       if (idEditando) {
         await modificarAuspiciador(idEditando, datosLimpios);
+        mostrarExitoTemporal('Auspiciador actualizado con éxito');
       } else {
         await registrarAuspiciador(datosLimpios);
         mostrarExitoTemporal('Auspiciador registrado con éxito en el sistema');
@@ -490,15 +519,77 @@ export default function Auspiciadores() {
     }
   };
 
-  const manejarEliminar = async (id) => {
-    const confirmar = window.confirm('¿Seguro que deseas eliminar este auspiciador?');
-    if (!confirmar) return;
+  const solicitarEliminarAuspiciador = (item) => {
+    const id = item.id_auspiciador || item.id;
+    const resumen = obtenerResumenHistorialAuspiciador(id);
 
-    try {
-      await eliminarAuspiciador(id);
-      cargarAuspiciadores();
-    } catch (error) {
-      alert(extraerMensajeError(error, 'No se puede eliminar el auspiciador.'));
+    if (resumen.total > 0) {
+      const estadosPresentes = [
+        resumen.pendientes > 0 ? `PENDIENTE (${resumen.pendientes})` : null,
+        resumen.parciales > 0 ? `PARCIAL (${resumen.parciales})` : null,
+        resumen.vencidos > 0 ? `VENCIDO (${resumen.vencidos})` : null,
+        resumen.cumplidos > 0 ? `CUMPLIDO (${resumen.cumplidos})` : null,
+        resumen.incobrables > 0 ? `INCOBRABLE (${resumen.incobrables})` : null
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      setModalAviso({
+        abierto: true,
+        titulo: 'No se puede eliminar el auspiciador',
+        mensaje: `El auspiciador "${item.nombre}" tiene ${resumen.total} ${
+          resumen.total === 1 ? 'acuerdo registrado' : 'acuerdos registrados'
+        } y debe conservarse para mantener la trazabilidad contable.`,
+        detalle: estadosPresentes ? `Estados asociados: ${estadosPresentes}` : ''
+      });
+      return;
+    }
+
+    setModalConfirmarEliminar({
+      abierto: true,
+      tipo: 'auspiciador',
+      id,
+      titulo: 'Eliminar Auspiciador',
+      mensaje: `¿Seguro que deseas eliminar a "${item.nombre}"? Esta acción no se puede deshacer.`
+    });
+  };
+
+  const ejecutarEliminacionConfirmada = async () => {
+    const { tipo, id } = modalConfirmarEliminar;
+    setModalConfirmarEliminar({ abierto: false, tipo: '', id: null, titulo: '', mensaje: '' });
+
+    if (tipo === 'auspiciador') {
+      try {
+        await eliminarAuspiciador(id);
+        cargarAuspiciadores();
+        mostrarExitoTemporal('Auspiciador eliminado con éxito');
+      } catch (error) {
+        setModalAviso({
+          abierto: true,
+          titulo: 'No se puede eliminar el auspiciador',
+          mensaje: extraerMensajeError(
+            error,
+            'No se puede eliminar: el auspiciador tiene acuerdos registrados.'
+          ),
+          detalle: ''
+        });
+      }
+      return;
+    }
+
+    if (tipo === 'acuerdo') {
+      try {
+        await eliminarAcuerdo(id);
+        cargarAcuerdos();
+        mostrarExitoTemporal('Acuerdo eliminado con éxito');
+      } catch (error) {
+        setModalAviso({
+          abierto: true,
+          titulo: 'No se puede eliminar el acuerdo',
+          mensaje: extraerMensajeError(error, 'Error al eliminar acuerdo.'),
+          detalle: ''
+        });
+      }
     }
   };
 
@@ -719,18 +810,15 @@ export default function Auspiciadores() {
     }
   };
 
-  const manejarEliminarAcuerdo = async (idAcuerdo) => {
-    const confirmar = window.confirm(
-      '¿Estás seguro de que deseas eliminar este acuerdo? Se borrarán también los registros de pago asociados.'
-    );
-    if (!confirmar) return;
-
-    try {
-      await eliminarAcuerdo(idAcuerdo);
-      cargarAcuerdos();
-    } catch (error) {
-      alert(extraerMensajeError(error, 'Error al eliminar acuerdo.'));
-    }
+  const manejarEliminarAcuerdo = (idAcuerdo) => {
+    setModalConfirmarEliminar({
+      abierto: true,
+      tipo: 'acuerdo',
+      id: idAcuerdo,
+      titulo: 'Eliminar Acuerdo',
+      mensaje:
+        '¿Estás seguro de que deseas eliminar este acuerdo? Se borrarán también los registros de pago asociados.'
+    });
   };
 
   const renderBadgeAcuerdo = (estado = 'PENDIENTE') => {
@@ -904,6 +992,7 @@ export default function Auspiciadores() {
                   <h2 className="ausp-seccion-titulo">Acuerdos de Auspicio</h2>
                   <p className="ausp-seccion-sub">
                     Acuerdos por evento, glosa, cumplimiento de aporte y acciones
+                    {!esDueno && !esContador ? ' (Solo lectura)' : ''}
                   </p>
                 </div>
 
@@ -924,7 +1013,7 @@ export default function Auspiciadores() {
                   type="text"
                   value={busquedaAcuerdo}
                   onChange={(e) => setBusquedaAcuerdo(e.target.value)}
-                  placeholder="Buscar acuerdo por auspiciador, evento, glosa o estado..."
+                  placeholder="Buscar acuerdo por auspiciador, evento, glosa, estado o fecha (ej: 28/11/2026)..."
                   className="ausp-buscador-input"
                 />
                 {busquedaAcuerdo && (
@@ -977,9 +1066,7 @@ export default function Auspiciadores() {
                           montoComp > 0 ? ` — $${montoComp.toLocaleString('es-CL')}` : '';
 
                         const rawFecha = item.fecha_comprometida || item.fecha_limite;
-                        const fechaPlazo = rawFecha
-                          ? String(rawFecha).slice(5, 10).split('-').reverse().join('/')
-                          : '--';
+                        const fechaPlazo = formatearFechaConAnio(rawFecha);
 
                         const estado = item.estado || 'PENDIENTE';
                         const esCumplido = estado === 'CUMPLIDO';
@@ -1126,7 +1213,7 @@ export default function Auspiciadores() {
                   <h2 className="ausp-seccion-titulo">Reporte Consolidado de Aportes</h2>
                   <p className="ausp-seccion-sub">
                     Resumen mensual de aportes comprometidos, cumplidos, vencidos e incobrables por
-                    auspiciador (Solo lectura)
+                    auspiciador 
                   </p>
                 </div>
 
@@ -1278,6 +1365,7 @@ export default function Auspiciadores() {
                   <h2 className="ausp-seccion-titulo">Auspiciadores Registrados</h2>
                   <p className="ausp-seccion-sub">
                     Listado de auspiciadores, rubro, contacto y estado de confianza
+                    {!esDueno ? ' (Solo lectura)' : ''}
                   </p>
                 </div>
 
@@ -1341,7 +1429,7 @@ export default function Auspiciadores() {
                             title={
                               esDueno
                                 ? 'Haz clic para cambiar la clasificación'
-                                : 'Clasificación actual'
+                                : 'Clasificación actual (Solo lectura)'
                             }
                             className={`ausp-btn-estado-conf ${
                               esNoConfiable ? 'ausp-btn-no-confiable' : 'ausp-btn-confiable'
@@ -1379,7 +1467,7 @@ export default function Auspiciadores() {
 
                             <button
                               type="button"
-                              onClick={() => manejarEliminar(id)}
+                              onClick={() => solicitarEliminarAuspiciador(item)}
                               className="ausp-btn-eliminar-card"
                             >
                               Eliminar
@@ -1396,6 +1484,7 @@ export default function Auspiciadores() {
         </div>
       </div>
 
+      {/*  Operación Exitosa */}
       {mensajeExitoModal && (
         <div className="ausp-modal-fondo">
           <div className="ausp-modal-exito">
@@ -1403,6 +1492,143 @@ export default function Auspiciadores() {
               <FaCheckCircle className="ausp-icono-exito" />
               <h2 className="ausp-modal-exito-titulo">¡Operación Exitosa!</h2>
               <p className="ausp-modal-exito-texto">{mensajeExitoModal}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/*   Bloqueo de eliminación */}
+      {modalAviso.abierto && (
+        <div
+          className="ausp-modal-fondo"
+          onClick={() => setModalAviso({ abierto: false, titulo: '', mensaje: '', detalle: '' })}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="ausp-modal-exito"
+            style={{ textAlign: 'center' }}
+          >
+            <div className="ausp-modal-exito-contenido">
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '999px',
+                  backgroundColor: '#fef2f2',
+                  color: '#dc2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 12px auto'
+                }}
+              >
+                <AlertTriangle size={30} />
+              </div>
+
+              <h2 className="ausp-modal-exito-titulo" style={{ color: '#991b1b' }}>
+                {modalAviso.titulo}
+              </h2>
+
+              <p className="ausp-modal-exito-texto" style={{ color: '#475569', marginTop: '8px' }}>
+                {modalAviso.mensaje}
+              </p>
+
+              {modalAviso.detalle && (
+                <div
+                  style={{
+                    marginTop: '12px',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#991b1b',
+                    fontSize: '12px',
+                    fontWeight: '600'
+                  }}
+                >
+                  {modalAviso.detalle}
+                </div>
+              )}
+
+              <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalAviso({ abierto: false, titulo: '', mensaje: '', detalle: '' })
+                  }
+                  className="ausp-btn-guardar"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal bonito de Confirmación antes de Eliminar */}
+      {modalConfirmarEliminar.abierto && (
+        <div
+          className="ausp-modal-fondo"
+          onClick={() =>
+            setModalConfirmarEliminar({
+              abierto: false,
+              tipo: '',
+              id: null,
+              titulo: '',
+              mensaje: ''
+            })
+          }
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="ausp-modal-caja ausp-modal-caja-chica"
+          >
+            <div className="ausp-modal-cab-cerrar">
+              <h3 className="ausp-modal-titulo-rojo">{modalConfirmarEliminar.titulo}</h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setModalConfirmarEliminar({
+                    abierto: false,
+                    tipo: '',
+                    id: null,
+                    titulo: '',
+                    mensaje: ''
+                  })
+                }
+                className="ausp-btn-x"
+                aria-label="Cerrar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="ausp-modal-sub">{modalConfirmarEliminar.mensaje}</p>
+
+            <div className="ausp-modal-pie">
+              <button
+                type="button"
+                onClick={() =>
+                  setModalConfirmarEliminar({
+                    abierto: false,
+                    tipo: '',
+                    id: null,
+                    titulo: '',
+                    mensaje: ''
+                  })
+                }
+                className="ausp-btn-cancelar"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={ejecutarEliminacionConfirmada}
+                className="ausp-btn-guardar-peligro"
+              >
+                Sí, eliminar
+              </button>
             </div>
           </div>
         </div>
@@ -1437,7 +1663,7 @@ export default function Auspiciadores() {
 
               <div className="ausp-form-fila">
                 <div>
-                  <label className="ausp-label">Rubro (solo letras):</label>
+                  <label className="ausp-label">Rubro:</label>
                   <input
                     type="text"
                     name="rubro"
@@ -1451,7 +1677,7 @@ export default function Auspiciadores() {
                 </div>
 
                 <div>
-                  <label className="ausp-label">Nombre del Contacto (solo letras):</label>
+                  <label className="ausp-label">Nombre del Contacto:</label>
                   <input
                     type="text"
                     name="contacto"
