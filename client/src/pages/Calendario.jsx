@@ -135,9 +135,10 @@ function diasDeSemana(fecha) {
 }
 
 // Un dato del resumen del evento: icono, título y valor
-function Dato({ icono: Icono, titulo, children }) {
+// "ancho": ocupa toda la fila (para textos largos como la dirección)
+function Dato({ icono: Icono, titulo, ancho = false, children }) {
   return (
-    <div className="cal-dato">
+    <div className={`cal-dato ${ancho ? "cal-dato-ancho" : ""}`}>
       <span className="cal-dato-icono">
         <Icono />
       </span>
@@ -602,9 +603,6 @@ export default function Calendario() {
                   <Dato icono={Clock} titulo="Horario">
                     {horaDe(e.hora_inicio)} – {horaDe(e.hora_termino)}
                   </Dato>
-                  <Dato icono={MapPin} titulo="Dirección">
-                    {e.direccion}
-                  </Dato>
                   <Dato icono={UserCheck} titulo="Cliente">
                     {e.cliente?.nombre ?? "—"}
                   </Dato>
@@ -613,6 +611,10 @@ export default function Calendario() {
                       {plata(e.precio_acordado)}
                     </Dato>
                   )}
+                  {/* La dirección va en su propia fila: si es larga no agranda las otras tarjetas */}
+                  <Dato icono={MapPin} titulo="Dirección" ancho>
+                    {e.direccion}
+                  </Dato>
                 </div>
 
                 {e.observaciones && (

@@ -191,14 +191,18 @@ button.cal-mas { flex-shrink: 0; padding: 0; border: 0; background: none; text-a
 .cal-detalle .chip-cal { padding: 3px 10px; font-size: 0.72rem; }
 
 /* Tarjetitas con los datos principales */
-.cal-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+/* Flex en vez de grid: cada fila mide lo que necesita, así un texto largo no agranda las demás tarjetas */
+.cal-datos { display: flex; flex-wrap: wrap; gap: 10px; }
+.cal-dato { flex: 1 1 180px; min-width: 0; }
+.cal-dato > div { min-width: 0; }
+.cal-dato-ancho { flex-basis: 100%; }  /* dirección: ocupa toda la fila */
 .cal-dato { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); }
 .cal-dato-icono { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--primario-suave); color: var(--primario); }
 .cal-dato-icono svg { width: 17px; height: 17px; }
 .cal-dato small { display: block; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-tenue); }
-.cal-dato strong { display: block; font-size: 0.85rem; font-weight: 600; color: var(--texto); word-break: break-word; }
+.cal-dato strong { display: block; font-size: 0.85rem; font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
 
-.cal-nota { margin: 0; padding: 10px 12px; border-left: 3px solid var(--borde); border-radius: 4px; background: var(--fondo); font-size: 0.8rem; color: var(--texto-suave); }
+.cal-nota { margin: 0; padding: 10px 12px; border-left: 3px solid var(--borde); border-radius: 4px; background: var(--fondo); font-size: 0.8rem; color: var(--texto-suave); white-space: pre-line; overflow-wrap: anywhere; } /* respeta los saltos de línea y corta palabras muy largas */
 
 /* Dos columnas de bloques (en celular pasan a una) */
 .cal-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
@@ -346,6 +350,8 @@ button.cal-mas { flex-shrink: 0; padding: 0; border: 0; background: none; text-a
 
 /* ---------- Detalle del evento con pestañas ---------- */
 .cal-tarjeta-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.cal-tarjeta-titulo h3 { overflow-wrap: anywhere; } /* tipo de evento muy largo: baja de línea sin empujar "Modificar" */
+.cal-tarjeta-cabecera .boton { flex-shrink: 0; }
 .cal-pestanas { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--borde); }
 .cal-pestanas button { flex-shrink: 0; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); cursor: pointer; }
 .cal-pestanas button:hover { color: var(--texto); }
@@ -387,8 +393,7 @@ button.cal-mas { flex-shrink: 0; padding: 0; border: 0; background: none; text-a
 .cal-bloque .personal-buscador .personal-lista { flex: 1; min-height: 0; max-height: none; }
 
 /* ===== Detalle del evento más ancho (1120 px) ===== */
-/* Los 5 datos del resumen caben en una sola fila */
-.modal-detalle .cal-datos { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+/* Fecha, horario, cliente y precio en una fila; la dirección abajo a todo el ancho (ver .cal-dato-ancho) */
 /* Los chips (auspiciadores) van en fila y no estirados a todo el ancho */
 .cal-bloque > .lista-roles { flex-direction: row; flex-wrap: wrap; }
 
